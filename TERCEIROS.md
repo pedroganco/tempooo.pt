@@ -20,4 +20,4 @@ O `NOTICE` do MediaPipe inclui um aviso da Google sobre métricas de uso. Descre
 
 ## Fotografias de exemplo
 
-As de `public/exemplo/` foram geradas por IA e não mostram ninguém real. Os metadados dizem-no: não as recomprimas sem os manter. Podes usá-las para correr ou adaptar este projeto. Mantém a indicação de que são geradas por IA.
+As de `public/exemplo/`, que aparecem também nas imagens de `.github/imagens/`, foram geradas por IA e não mostram ninguém real. Os metadados dizem-no: não as recomprimas sem os manter. Podes usá-las para correr ou adaptar este projeto. Mantém a indicação de que são geradas por IA.

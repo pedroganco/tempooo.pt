@@ -1,8 +1,30 @@
 # tempooo
 
-[English](README.en.md)
+[![Estado do site](https://img.shields.io/website?url=https%3A%2F%2Ftempooo.pt&label=tempooo.pt&up_message=no%20ar&down_message=em%20baixo&up_color=1c1d1f)](https://tempooo.pt) [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-1c1d1f)](LICENSE) [![Os dados ficam no aparelho](https://img.shields.io/badge/dados-s%C3%B3%20no%20teu%20aparelho-cf3a14)](#privacidade)
 
-Dizes quando nasceste e vês a tua vida em pontos: meses, semanas ou dias. Marcas os momentos que contam, juntas fotografias e, no fim, tens um livro, imagens para partilhar e um vídeo da tua cara a mudar com os anos.
+A tua vida em pontos. Dizes quando nasceste e vês os meses, as semanas ou os dias que já viveste. Marcas os momentos que contam, juntas fotografias e ficas com um livro, imagens para partilhar e um vídeo da tua cara a mudar com os anos.
+
+**[Começar a minha](https://tempooo.pt)** · **[Ver um exemplo](https://tempooo.pt/?exemplo)** · [English](README.en.md)
+
+[![O mapa de uma vida em semanas: uma linha de pontos por ano, com 24 marcos a vermelho](.github/imagens/mapa.png)](https://tempooo.pt/?exemplo)
+
+## O que faz
+
+Cada ponto do mapa é uma semana, e cada linha um ano. Os pontos vermelhos são os marcos: têm data, categoria, uma nota e uma fotografia, se quiseres.
+
+Os marcos fazem um livro, que se desenha à tua frente e se folheia.
+
+[![O livro aberto: uma fotografia à esquerda, o texto do marco à direita](.github/imagens/livro.png)](https://tempooo.pt/?exemplo)
+
+Com uma fotografia por ano, o site faz o vídeo no próprio browser. Funciona também no telemóvel.
+
+| O vídeo | No telemóvel |
+|:---:|:---:|
+| <img src=".github/imagens/video.gif" width="320" alt="Vídeo da mesma cara a mudar, de bebé aos 40 anos"> | <img src=".github/imagens/telemovel.png" width="320" alt="O mapa da vida no ecrã de um telemóvel"> |
+
+A pessoa das imagens não existe: as fotografias foram geradas por IA. É a vida que se abre em [tempooo.pt/?exemplo](https://tempooo.pt/?exemplo).
+
+## Privacidade
 
 Tudo acontece no browser. A data, os textos e as fotografias ficam guardados no aparelho (IndexedDB) e não são enviados para lado nenhum. Não há contas nem servidor com dados. Quem limpar os dados do browser perde o que lá tinha, e alguns browsers, como o Safari, podem apagá-los sozinhos ao fim de algum tempo sem visitas.
 
@@ -19,7 +41,7 @@ npm install
 npm run dev     # http://127.0.0.1:3070
 ```
 
-Em `/?exemplo` abre a vida de uma pessoa inventada.
+Em `/?exemplo` abre a vida de exemplo.
 
 Na primeira vez, `npm run dev` e `npm run build` descarregam o modelo que encontra a cara nas fotografias (3,6 MB) e preparam as bibliotecas em `public/terceiros/`. O script está em `scripts/terceiros.mjs`.
 
@@ -27,7 +49,7 @@ Para produção: `npm run build && npm start`. A partilha de ficheiros e a grava
 
 ## Como está feito
 
-- `src/motor/`: a aplicação, em JavaScript sem dependências. `pontos.js` trata da entrada, do mapa e dos marcos, `fotografia.js` do recorte, `partilha.js` das imagens, `livro.js` do livro, `morfose.js` e `mp4.js` do vídeo.
+- `src/motor/`: a aplicação, em JavaScript sem dependências. `pontos.js` trata da entrada, do mapa e dos marcos, `fotografia.js` do recorte, `partilha.js` das imagens, `livro.js` do livro, `morfose.js` e `mp4.js` do vídeo, `som.js` do som.
 - `src/lib/`: guardar e ler no aparelho (`armazem.ts`) e a cópia em ficheiro (`copia.ts`, `zip.ts`).
 - `legal/`: privacidade, termos e licenças.
 - `src/desenho/`: CSS e letra.
