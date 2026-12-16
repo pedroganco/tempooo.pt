@@ -2,6 +2,7 @@
 // Os dias não cabem legíveis numa só linha: cada ano dobra em 2 linhas no computador e em 5 no telemóvel.
 // Ao mudar de vista os pontos partem-se ou juntam-se: cada ponto fino nasce do ponto grosso que o contém.
 import * as Armazem from '@/lib/armazem';
+import * as Copia from '@/lib/copia';
 
 (() => {
   const $ = s => document.querySelector(s), DIA = 864e5, utc = s => Date.parse(s + 'T00:00:00Z');
@@ -27,15 +28,15 @@ import * as Armazem from '@/lib/armazem';
 
   // ---------- guardar no aparelho ----------
   // Cada mudança chama guardar(). Só começa a valer depois de haver data de nascimento, e nunca na vida de exemplo.
-  let ativo = false, avisado = false, falhou = false;
+  let ativo = false, avisado = false, falhou = false, copia = null;
   function estado() {
     const usadas = new Set([...marcos.map(m => m.foto), ...Object.values(soltas).flat()].filter(Boolean));
-    return { nasc: NASC, idade, vista, cats: cats.map(c => ({ ...c })), seguinte, avisado, marcos: marcos.map(m => ({ ...m })), soltas: Object.fromEntries(Object.entries(soltas).filter(([, l]) => l.length).map(([a, l]) => [a, [...l]])),
+    return { nasc: NASC, idade, vista, cats: cats.map(c => ({ ...c })), seguinte, avisado, copia, marcos: marcos.map(m => ({ ...m })), soltas: Object.fromEntries(Object.entries(soltas).filter(([, l]) => l.length).map(([a, l]) => [a, [...l]])),
       escolhida: Object.fromEntries(Object.entries(escolhida).filter(([, f]) => f === '' || usadas.has(f))), fotos: [...usadas].map(url => { const { orig, k } = Foto.fonte(url); return { url, orig, k: { ...k } }; }) };
   }
-  const guardar = () => { if (ativo) Armazem.guardar(estado, ok => { if (ok) falhou = false; else if (!falhou) { falhou = true; aviso('Não consegui guardar neste aparelho. Se fechares a página, perdes o que mudaste.'); } }); };
+  const guardar = () => { if (ativo) estadoDaCopia(); if (ativo) Armazem.guardar(estado, ok => { if (ok) falhou = false; else if (!falhou) { falhou = true; aviso('Não consegui guardar neste aparelho. Se fechares a página, perdes o que mudaste.'); } }); };
   function repor(e) {
-    NASC = e.nasc; ANO0 = ano(NASC); idade = Math.max(e.idade, anosEm(HOJE) + 1); vista = e.vista; cats = e.cats; seguinte = e.seguinte; avisado = e.avisado; marcos = e.marcos; sel = marcos.length - 1;
+    NASC = e.nasc; ANO0 = ano(NASC); idade = Math.max(e.idade, anosEm(HOJE) + 1); vista = e.vista; cats = e.cats; seguinte = e.seguinte; avisado = e.avisado; copia = e.copia || null; marcos = e.marcos; sel = marcos.length - 1;
     Object.assign(soltas, e.soltas); Object.assign(escolhida, e.escolhida); e.fotos.forEach(f => Foto.repor(f.url, { orig: f.orig, k: f.k })); ate.value = idade; ativo = true;
   }
 
@@ -134,7 +135,7 @@ import * as Armazem from '@/lib/armazem';
     marcos.forEach((m, k) => { if (!visivel(m)) return;
       const li = document.createElement('li'), b = document.createElement('button'), a = document.createElement('span'), n = document.createElement('span'), i = document.createElement('i');
       i.className = 'ponto ' + (m.foto ? 'com-foto' : 'marco'); n.className = 'nome'; b.className = 'item'; b.type = 'button'; a.className = 'ano'; a.textContent = ano(m.d); n.textContent = m.nome; b.append(a, i, n); const ic = cats.find(c => c.id === m.cat)?.icone; if (ic) b.append(Ponto.figura(ic));
-      b.dataset.k = k; b.onclick = () => { sel = k; foco = -1; ler(); mostrar(); seguirLista(); }; li.append(b); { const e = document.createElement('button'); e.type = 'button'; e.className = 'texto e'; e.textContent = 'Editar'; e.setAttribute('aria-label', 'Editar ' + m.nome); e.onclick = () => abrirMarco(m); li.append(e); } if (m.nota) { const p = document.createElement('p'); p.className = 'nota'; p.textContent = m.nota; li.append(p); }; ol.append(li);
+      b.dataset.k = k; b.onclick = () => { sel = k; foco = -1; ler(); mostrar(); seguirLista(); soar(); }; li.append(b); { const e = document.createElement('button'); e.type = 'button'; e.className = 'texto e'; e.textContent = 'Editar'; e.setAttribute('aria-label', 'Editar ' + m.nome); e.onclick = () => abrirMarco(m); li.append(e); } if (m.nota) { const p = document.createElement('p'); p.className = 'nota'; p.textContent = m.nota; li.append(p); }; ol.append(li);
     });
   }
   const vazio = Pingo.criar({ expressao: 'curioso', tamanho: 64 }); vazio.setAttribute('hidden', ''); $('#l-foto').before(vazio);
@@ -145,13 +146,17 @@ import * as Armazem from '@/lib/armazem';
     if (!p && !ms.length) { $('#l-foto').hidden = true; vazio.removeAttribute('hidden'); $('#l-cat').hidden = true; const c = cats.find(c => c.id === filtro); $('#l-titulo').textContent = c ? `Ainda sem marcos em ${c.nome}` : 'Ainda sem marcos'; $('#l-sub').textContent = 'Junta o primeiro.'; return; }
     const dia = ms.length ? ms[0].d : Math.max(NASC, p.i0);
     const quando = ms.length ? ms.map(m => m.nome).join(' e ') : vista === 'meses' ? fmt(dia, { month: 'long', year: 'numeric' }) : vista === 'semanas' ? `Semana de ${longa(dia)}` : longa(dia);
-    $('#l-titulo').textContent = quando[0].toUpperCase() + quando.slice(1);
+    $('#l-titulo').textContent = (quando[0] || '').toUpperCase() + quando.slice(1);
     const lc = $('#l-cat'), ct = ms.length === 1 && cats.find(c => c.id === ms[0].cat); lc.hidden = !ct; if (ct) lc.replaceChildren(...(ct.icone ? [Ponto.figura(ct.icone)] : []), ct.nome);
     const id = anosEm(dia), un = { meses: 'mês', semanas: 'semana', dias: 'dia' }[vista];
     $('#l-sub').textContent = `${ms.length ? longa(dia) + ', ' : ''}${id} ${id === 1 ? 'ano' : 'anos'}, ${un} ${num(numero[vista](dia))}`;
     vazio.setAttribute('hidden', ''); let f = ms.find(m => m.foto)?.foto; for (let a = ano(Math.min(dia, HOJE)); !f && a >= ANO0; a--) f = fotoAno(a);
     const im = $('#l-foto'); im.hidden = !f; if (f && im.getAttribute('src') !== f) im.src = f;
   }
+  // Cada marco tem a sua nota: grave na infância, aguda perto de hoje. Se calhar na do anterior, desce dois degraus.
+  function notas() { let antes; return marcos.map(m => { let k = Math.round((m.d - NASC) / Math.max(DIA, HOJE - NASC) * 12); if (k === antes) k = Math.max(0, k - 2); return antes = k; }); }
+  const lado = p => p ? p.x / W * 2 - 1 : 0; // o som vem do lado onde o ponto está
+  function soar() { const q = V[vista]; SOM.acordar(); SOM.marco(notas()[sel], .42, .16, lado(q.pontos[q.de(marcos[sel].d)])); }
   function seguirLista() { // no computador a lista tem rolagem própria: o marco escolhido fica sempre à vista
     const c = $('.lado'), b = innerWidth >= 1100 && c.querySelector('#marcos [aria-pressed=true]'); if (!b || c.scrollHeight <= c.clientHeight) return; const r = b.getBoundingClientRect(), q = c.getBoundingClientRect(); if (r.bottom > q.bottom - 24) c.scrollTop += r.bottom - q.bottom + 80; else if (r.top < q.top + 8) c.scrollTop -= q.top - r.top + 80;
   }
@@ -161,7 +166,7 @@ import * as Armazem from '@/lib/armazem';
   // ao escolher na lista, o ponto aparece no ecrã e abre um anel
   let onda = null;
   function mostrar() {
-    const q = V[vista], p = q.pontos[q.de(marcos[sel].d)], r = cv.getBoundingClientRect(), y = r.top + p.y, calma = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const q = V[vista], p = q.pontos[q.de(marcos[sel].d)]; if (!p) return desenhar(); const r = cv.getBoundingClientRect(), y = r.top + p.y, calma = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (y < 130 || y > innerHeight - 40) scrollTo({ top: scrollY + y - innerHeight * .45, behavior: calma ? 'auto' : 'smooth' });
     if (calma) return desenhar(); cancelAnimationFrame(onda); let ini;
     const f = t => { ini ??= t; const u = Math.min(1, (t - ini) / 900); if (anim) return; desenhar(); if (u < 1) { const k = 1 - (1 - u) ** 3; cx.globalAlpha = 1 - u; cx.strokeStyle = COR.marco; cx.lineWidth = 2; cx.beginPath(); cx.arc(p.x, p.y, 8 + k * 26, 0, 7); cx.stroke(); cx.globalAlpha = 1; onda = requestAnimationFrame(f); } };
@@ -181,8 +186,8 @@ import * as Armazem from '@/lib/armazem';
     if (margem !== (naMargem ? a : 0)) { margem = naMargem ? a : 0; desenhar(); }
     if (naMargem && ev.type === 'click') return abrirAno(a);
     q.pontos.forEach((p, k) => { const s = (p.x - x) ** 2 + (p.y - y) ** 2; if (s < m) { m = s; i = k; } });
-    if (i >= 0) { let dm = ev.pointerType === 'touch' || q.movel ? 260 : 100; for (const k of visiveis()) { const j = q.de(k.d), p = q.pontos[j], s = (p.x - x) ** 2 + (p.y - y) ** 2; if (s < dm) { dm = s; i = j; } } }
-    if (ev.type === 'click' && i >= 0) { const k = marcos.findIndex(k => visivel(k) && q.de(k.d) === i); if (k >= 0) { sel = k; i = -1; setTimeout(seguirLista); } else if (i !== era) return prender(i); else i = -1; }
+    if (i >= 0) { let dm = ev.pointerType === 'touch' || q.movel ? 260 : 100; for (const k of visiveis()) { const j = q.de(k.d), p = q.pontos[j]; if (!p) continue; const s = (p.x - x) ** 2 + (p.y - y) ** 2; if (s < dm) { dm = s; i = j; } } }
+    if (ev.type === 'click' && i >= 0) { const k = marcos.findIndex(k => visivel(k) && q.de(k.d) === i); if (k >= 0) { sel = k; i = -1; setTimeout(seguirLista); soar(); } else if (i !== era) return prender(i); else i = -1; }
     if (i !== foco || ev.type === 'click') { foco = i; ler(); desenhar(); }
   }
   cv.addEventListener('pointermove', apontar); cv.addEventListener('click', apontar);
@@ -234,11 +239,12 @@ import * as Armazem from '@/lib/armazem';
   // largar ou colar uma fotografia em cima da janela também serve
   const ficheiros = (d, fn) => { d.addEventListener('dragover', e => e.preventDefault()); d.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) fn(f); }); d.addEventListener('paste', e => { const f = [...e.clipboardData.files][0]; if (f) { e.preventDefault(); fn(f); } }); };
   ficheiros(dlg, fotoDoMarco);
-  let relogio; const aviso = (t, volta) => { ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append($('#aviso')); $('#aviso-t').textContent = t; $('#aviso-v').hidden = !volta; $('#aviso').hidden = false; clearTimeout(relogio); relogio = setTimeout(() => { $('#aviso').hidden = true; }, 8000); $('#aviso-v').onclick = () => { $('#aviso').hidden = true; volta(); }; };
+  let relogio; const aviso = (t, volta, dura = 8000) => { ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append($('#aviso')); $('#aviso-t').textContent = t; $('#aviso-v').hidden = !volta; $('#aviso').hidden = false; clearTimeout(relogio); relogio = setTimeout(() => { $('#aviso').hidden = true; }, dura); $('#aviso-v').onclick = () => { $('#aviso').hidden = true; volta(); }; }; SOM.aoMudar = t => aviso(t, null, 3000);
   $('#apagar').onclick = () => { const m = aEditar, e = { ...escolhida }; sel = Math.max(0, marcos.indexOf(m) - 1); marcos = marcos.filter(x => x !== m); if (!marcos[sel] || !visivel(marcos[sel])) sel = Math.max(0, marcos.findIndex(visivel)); dlg.close(); foco = -1; tudo();
     aviso(`${m.nome} apagado.`, () => { marcos.push(m); marcos.sort((a, b) => a.d - b.d); Object.assign(escolhida, e); sel = marcos.indexOf(m); tudo(); }); };
   dlg.querySelector('form').onsubmit = ev => {
     ev.preventDefault(); const nome = $('#f-nome').value.trim(); $('#f-nome').toggleAttribute('aria-invalid', false); if (!nome) { $('#f-nome').setAttribute('aria-invalid', 'true'); return $('#f-nome').focus(); } if (!$('#f-data').validar()) return;
+    if (!aEditar && marcos.length >= 2000) { dlg.close(); return aviso('Já tens 2000 marcos, que é o máximo.'); } // o mesmo teto da cópia em ficheiro
     const m = aEditar || { foto: null }, antes = m.foto, aAntes = m.d && ano(m.d); Object.assign(m, { nome, nota: $('#f-nota').value.trim(), d: utc($('#f-data').value), cat: $('#f-cat').value || null });
     if (m.nasc) { NASC = m.d; ANO0 = ano(NASC); idade = Math.max(idade, anosEm(HOJE) + 1); ate.value = idade; }
     const era = antes && fotoAno(aAntes) === antes;
@@ -303,10 +309,50 @@ import * as Armazem from '@/lib/armazem';
 
   // ---------- apagar tudo ----------
   const li = $('#limpar-d'); $('#limpar').onclick = () => { li.showModal(); $('#li-nao').focus(); }; $('#li-x').onclick = $('#li-nao').onclick = () => li.close();
-  $('#li-ok').onclick = async () => { ativo = false; try { await Armazem.apagarTudo(); location.reload(); } catch (e) { console.error(e); ativo = true; li.close(); aviso('Não consegui apagar. Tenta outra vez.'); } };
+  $('#li-ok').onclick = async () => { ativo = false; try { await Armazem.apagarTudo(); SOM.esquecer(); location.reload(); } catch (e) { console.error(e); ativo = true; li.close(); aviso('Não consegui apagar. Tenta outra vez.'); } };
+
+  // ---------- cópia em ficheiro ----------
+  const grande = iso => new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
+  function estadoDaCopia() { $('#copia-estado').textContent = !copia ? 'Ainda não tens uma cópia.' : `Última cópia feita a ${grande(copia.feita)}.${copia.marca === Armazem.assinatura(estado()) ? '' : ' Já mudaste coisas depois disso.'}`; }
+  // guardar: o ficheiro faz-se ao abrir a janela, porque o iPhone só deixa partilhar logo a seguir ao toque
+  const co = $('#copia-d'); let pronta = null, vezCopia = 0;
+  async function prepararCopia() {
+    const id = ++vezCopia, b = $('#co-ok'); pronta = null; $('#co-erro').textContent = ''; b.disabled = true; b.textContent = 'A preparar o ficheiro...';
+    try { const e = estado(), marca = Armazem.assinatura(e), c = await Copia.fazer(e); if (id !== vezCopia) return; pronta = { ...c, marca }; }
+    catch (e) { console.error(e); if (id !== vezCopia) return; $('#co-erro').textContent = e instanceof Copia.ErroDeCopia ? e.message : 'Não consegui fazer o ficheiro. Tenta outra vez.'; }
+    b.disabled = false; b.textContent = 'Guardar o ficheiro'; if (co.open) b.focus();
+  }
+  const abrirCopiar = () => { co.showModal(); prepararCopia(); };
+  $('#copiar').onclick = $('#li-copiar').onclick = $('#tr-copiar').onclick = abrirCopiar; $('#co-x').onclick = () => co.close(); co.addEventListener('close', () => { vezCopia++; pronta = null; });
+  $('#co-ok').onclick = async () => {
+    if (!pronta) return prepararCopia(); const { ficheiro, feita, marca } = pronta; let partilhar = false; try { partilhar = !!navigator.canShare?.({ files: [ficheiro] }); } catch {}
+    if (partilhar) try { await navigator.share({ files: [ficheiro] }); } catch (e) { if (e.name === 'AbortError' || e.name === 'InvalidStateError') return; partilhar = false; }
+    if (!partilhar) { const a = document.createElement('a'); a.href = URL.createObjectURL(ficheiro); a.download = ficheiro.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); }
+    copia = { feita, marca }; guardar(); co.close();
+  };
+  // abrir: lê e valida tudo primeiro; só depois troca, numa transação
+  const tr = $('#trocar-d'), RECADO = 'tempooo-recado'; let aberta = null, aTrocar = false;
+  // enquanto troca, a janela não responde: um segundo toque ou um "Manter" a meio deixavam a app sem gravar ou perdiam o que se escrevesse
+  const bloquear = sim => { aTrocar = sim; tr.querySelectorAll('button').forEach(b => { b.disabled = sim; }); $('#entrada').inert = sim; }; tr.addEventListener('cancel', e => { if (aTrocar) e.preventDefault(); }); tr.addEventListener('keydown', e => { if (aTrocar && e.key === 'Escape') e.preventDefault(); });
+  const quantos = (m, f) => `${num(m)} ${m === 1 ? 'marco' : 'marcos'}${f ? ` e ${num(f)} ${f === 1 ? 'fotografia' : 'fotografias'}` : ', sem fotografias'}`;
+  async function trocarVida() {
+    if (aTrocar) return; bloquear(true);
+    const antes = ativo, { vida, imagens, faltam } = aberta; ativo = false; aviso('A abrir a cópia...');
+    try { await Armazem.substituir(vida, imagens); try { sessionStorage.setItem(RECADO, 'A tua vida está de volta.' + (faltam ? ` ${faltam === 1 ? 'Faltava 1 fotografia' : `Faltavam ${num(faltam)} fotografias`} neste ficheiro.` : '')); } catch {} location.reload(); }
+    catch (e) { if (e instanceof Armazem.Mudou) return location.reload(); console.error(e); ativo = antes; bloquear(false); tr.close(); aviso(e?.name === 'QuotaExceededError' ? 'Não há espaço neste aparelho para abrir a cópia.' : 'Não consegui abrir a cópia. Tenta outra vez.'); }
+  }
+  async function receberCopia(f) {
+    aviso('A abrir a cópia...'); try { aberta = await Copia.abrir(f, window.ICONES); } catch (e) { return aviso(e.message); }
+    if (!ativo) return trocarVida(); $('#aviso').hidden = true; const a = estado(), m = a.marcos.length, n = a.fotos.length;
+    $('#tr-nova').textContent = `A cópia é de ${grande(aberta.vida.copia.feita)} e tem ${quantos(aberta.vida.marcos.length, aberta.vida.fotos.length)}.`;
+    $('#tr-atual').textContent = `Substitui o que tens agora neste aparelho: ${quantos(m, n)}. Para não ${m + n === 1 ? 'o perderes' : 'os perderes'}, guarda primeiro uma cópia.`; tr.showModal(); $('#tr-nao').focus();
+  }
+  const escolhe = document.createElement('input'); escolhe.type = 'file'; escolhe.accept = '.zip,application/zip,application/x-zip-compressed'; escolhe.onchange = () => { const f = escolhe.files[0]; escolhe.value = ''; if (f) receberCopia(f); };
+  $('#abrir-copia').onclick = $('#e-copia').onclick = () => escolhe.click(); $('#tr-ok').onclick = trocarVida; $('#tr-x').onclick = $('#tr-nao').onclick = () => tr.close();
+  function recado() { try { const t = sessionStorage.getItem(RECADO); sessionStorage.removeItem(RECADO); if (t) aviso(t); } catch {} }
 
   // ---------- o que as imagens de partilha precisam ----------
-  window.VIDA = { get nasc() { return NASC; }, get ano0() { return ANO0; }, hoje: HOJE, get idade() { return idade; }, get marcos() { return marcos; }, get cats() { return cats; }, anosEm, longa, num, colunaDe, inicio, ano, fim: FIM, iso,
+  window.VIDA = { get nasc() { return NASC; }, get ano0() { return ANO0; }, hoje: HOJE, get idade() { return idade; }, get marcos() { return marcos; }, notas, get cats() { return cats; }, anosEm, longa, num, colunaDe, inicio, ano, fim: FIM, iso,
     fotos: () => { const l = []; for (let a = ANO0; a <= ano(HOJE); a++) { const f = fotoAno(a); if (f) l.push({ a, src: f }); } return l; }, COR };
 
   // ---------- entrada ----------
@@ -342,21 +388,25 @@ import * as Armazem from '@/lib/armazem';
     const erro = !d || !m || !a ? 'Falta o dia, o mês ou o ano.' : v.getUTCDate() !== d || v.getUTCMonth() !== m - 1 ? 'Essa data não existe no calendário.' : ms > HOJE ? 'Essa data ainda não chegou.' : a < 1000 ? 'Escreve o ano com quatro algarismos.' : ms < LIMITE ? 'O tempooo conta vidas até aos 100 anos. Confirma o ano.' : '';
     if (erro) { $('#e-erro').textContent = erro; setTimeout(() => { pingo.expressao(ms > HOJE ? 'surpreso' : 'triste'); }, 0); return campos[/o ano( com|\.$)/.test(erro) && a ? 2 : !d ? 0 : !m ? 1 : !a || ms < LIMITE || ms > HOJE ? 2 : 0].focus(); }
     if (document.documentElement.dataset.fase !== 'entrada') return;
-    document.activeElement.blur(); NASC = ms; ANO0 = a; idade = Math.max(82, anosEm(HOJE) + 10); ate.value = idade; marcos[0].d = NASC; sel = 0; ativo = !EXEMPLO;
+    SOM.acordar(); document.activeElement.blur(); NASC = ms; ANO0 = a; idade = Math.max(82, anosEm(HOJE) + 10); ate.value = idade; marcos[0].d = NASC; sel = 0; ativo = !EXEMPLO;
     intro = { k: 0, resto: 0, eixos: 0, dias: 1 }; tudo(); scrollTo(0, 0); fase('conta');
+    const chegou = () => { SOM.tocar({ tipo: 'baque', v: .45 }); SOM.tocar({ tipo: 'acorde', k: 5, v: .42 }); };
     const q = V[vista], p0 = q.pontos[0], total = numero.dias(HOJE), n = q.pontos.filter(p => p.e < 2).length;
     if (!calmo) {
       const r = cv.getBoundingClientRect(), x1 = r.left + p0.x, y1 = r.top + p0.y, de = alvo;
       await quadro(750, u => { const k = ease(u); pingo.olhos(Math.max(0, 1 - k * 1.6)); por(de.x + (x1 - de.x) * k, de.y + (y1 - de.y) * k - Math.sin(k * Math.PI) * 90, de.d + (q.d - de.d) * k); });
       intro.k = 1; desenhar(); vivo.hidden = true;
-      await quadro(Math.min(2800, 900 + n), u => { const k = u < .5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2; intro.k = 1 + k * (n + 8); intro.dias = 1 + (total - 1) * k; intro.eixos = Math.min(1, u * 3); titulo(); desenhar(); });
+      SOM.tocar({ tipo: 'baque', v: .35 }); SOM.nota(0, .34, lado(p0)); let tocou = -1, j = 0;
+      await quadro(Math.min(2800, 900 + n), u => { const k = u < .5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2; intro.k = 1 + k * (n + 8); intro.dias = 1 + (total - 1) * k; intro.eixos = Math.min(1, u * 3); titulo(); desenhar();
+        const t = performance.now(); if (t - tocou >= 75 && u < .97) { SOM.nota(Math.round(k * 9) + [0, 2, 1, 3][j++ % 4], .1, lado(q.pontos[Math.min(n - 1, Math.floor(k * n))])); tocou = t; } }); // uma nota a cada 75 ms, por mais pontos que entrem
+      chegou();
       await quadro(700, u => { intro.resto = u; desenhar(); });
-    }
+    } else chegou();
     vivo.hidden = true; intro = null; ler(); desenhar(); fase('pronta'); $('h1').focus({ preventScroll: true });
   };
   Promise.all(['400', '500', '600'].map(p => document.fonts.load(p + ' 20px Schibsted'))).then(async () => {
     let vida = null; if (!EXEMPLO) try { vida = await Armazem.ler(); } catch (e) { console.error(e); } if (vida) { repor(vida); document.documentElement.dataset.volta = ''; }
     cx.textBaseline = 'alphabetic'; cx.font = '600 100px Schibsted'; const ax = cx.measureText('x').actualBoundingBoxAscent / 100 + 'em'; document.querySelectorAll('.marca').forEach(m => m.style.setProperty('--x', ax));
-    const p = new URLSearchParams(location.search).get('v'); if (ORDEM.includes(p)) vista = p; tudo(); mudar(vista, true); if (EXEMPLO || vida) fase('pronta'); else entrada(); document.body.dataset.pronto = '1'; });
+    const p = new URLSearchParams(location.search).get('v'); if (ORDEM.includes(p)) vista = p; tudo(); mudar(vista, true); if (EXEMPLO || vida) fase('pronta'); else entrada(); if (vida) recado(); document.body.dataset.pronto = '1'; });
   addEventListener('resize', () => { if ($('.tela').clientWidth !== W) tudo(); });
 })();

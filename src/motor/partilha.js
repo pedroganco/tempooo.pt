@@ -19,10 +19,14 @@ window.PARTILHA = (() => {
     const x = new Date(d), y = new Date(n), m = (x.getUTCFullYear() - y.getUTCFullYear()) * 12 + x.getUTCMonth() - y.getUTCMonth() - (x.getUTCDate() < y.getUTCDate() ? 1 : 0), a = Math.floor(m / 12);
     return a ? `${T} ${a} ${a === 1 ? 'ano' : 'anos'} quando ${f.t}.` : m ? `${T} ${m} ${m === 1 ? 'mês' : 'meses'} quando ${f.t}.` : `${T} ${dias} ${dias === 1 ? 'dia' : 'dias'} quando ${f.t}.`;
   }
-  function escolher() { // o mais pessoal primeiro: o dia, o ano, e depois a vida repartida, com prioridade a Portugal
-    const v = V(), todos = window.FACTOS, n = v.nasc, md = s => s.slice(5), viv = todos.filter(f => utc(f.d) >= n && utc(f.d) <= v.hoje);
-    const l = new Set([...viv.filter(f => utc(f.d) === n), ...todos.filter(f => v.ano(utc(f.d)) === v.ano(n) && utc(f.d) <= v.hoje).slice(0, 2), ...viv.filter(f => md(f.d) === md(v.iso(n))).slice(0, 1)]);
-    const resto = viv.filter(f => !l.has(f)); for (let k = 0; l.size < 8 && k < 8; k++) { const i = resto.slice(Math.floor(k * resto.length / 8), Math.floor((k + 1) * resto.length / 8)); const f = i.find(f => f.pt) || i[0]; if (f) l.add(f); }
+  // O mais pessoal primeiro: o dia, o ano, um aniversário, e depois a vida em partes iguais de tempo (e não de número de factos),
+  // a alternar Portugal e mundo. Em cada escolha, os factos fortes ganham.
+  function escolher() {
+    const v = V(), nasc = v.iso(v.nasc), hoje = v.iso(v.hoje), a0 = +nasc.slice(0, 4), anoDe = f => +f.d.slice(0, 4), fim = window.FACTOS.filter(f => f.d <= hoje), viv = fim.filter(f => f.d > nasc), l = new Set();
+    const melhor = (x, pt) => [...x].sort((a, b) => !!b.forte - !!a.forte || (b.pt === pt) - (a.pt === pt))[0], juntar = f => f && l.add(f), livres = x => x.filter(f => !l.has(f));
+    juntar(fim.find(f => f.d === nasc)); const doAno = fim.filter(f => anoDe(f) === a0); juntar(melhor(livres(doAno), true)); juntar(melhor(livres(doAno), false));
+    juntar(livres(viv).find(f => f.d.slice(5) === nasc.slice(5)));
+    const n = 8 - l.size, p = (v.hoje - v.nasc) / n; for (let k = 0; k < n; k++) juntar(melhor(livres(viv).filter(f => anoDe(f) !== a0 && utc(f.d) >= v.nasc + k * p && utc(f.d) < v.nasc + (k + 1) * p + 1), k % 2 === 0));
     return [...l].sort((a, b) => a.d < b.d ? -1 : 1);
   }
   function redondo() { const v = V(), h = Math.round((v.hoje - v.nasc) / DIA) + 1, n = (Math.floor(h / 1000) + 1) * 1000; return { hoje: h, n, d: v.nasc + (n - 1) * DIA, faltam: n - h }; }

@@ -8,6 +8,7 @@
     "dev": "next dev -H 127.0.0.1 -p 3070",
     "prebuild": "npm run terceiros",
     "build": "next build",
+    "postbuild": "node scripts/csp.mjs",
     "start": "next start -H 127.0.0.1 -p 3070",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit"

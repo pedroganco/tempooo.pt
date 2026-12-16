@@ -8,7 +8,8 @@ window.Ponto = (() => {
   const caminho = n => [...DESENHOS[n]].map((c, i) => c === 'x' ? `<circle cx="${i % 5 * 3 + 1.5}" cy="${Math.floor(i / 5) * 3 + 1.5}" r="1.3"/>` : '').join('');
   const icone = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 15 15'); s.setAttribute('class', 'icone'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = caminho(n); return s; };
   // ícones de categoria: 9 por 9 pontos, em icones.js
-  const figura = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), d = window.ICONES[n]; s.setAttribute('viewBox', '0 0 27 27'); s.setAttribute('class', 'figura'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = [...d[2]].map((c, i) => c === 'x' ? `<circle cx="${i % 9 * 3 + 1.5}" cy="${Math.floor(i / 9) * 3 + 1.5}" r="1.38"/>` : '').join(''); return s; };
+  const pontos9 = t => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 27 27'); s.setAttribute('class', 'figura'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = [...t].map((c, i) => c === 'x' ? `<circle cx="${i % 9 * 3 + 1.5}" cy="${Math.floor(i / 9) * 3 + 1.5}" r="1.38"/>` : '').join(''); return s; };
+  const figura = n => pontos9(window.ICONES[n][2]);
   // escolha de ícone: Ponto.escolherIcone(botão, atual, aoEscolher)
   function escolherIcone(bt, atual, fn) {
     const p = el('div', 'icones-painel'); p.popover = 'auto'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Escolher ícone');
@@ -75,5 +76,5 @@ window.Ponto = (() => {
     const a = bt('menos', 'Menos um', -1), z = bt('mais', 'Mais um', 1), ver = () => { a.disabled = +i.value <= +i.min; z.disabled = +i.value >= +i.max; }; i.before(a); i.after(z); i.addEventListener('input', ver); vigiar(i, ver); ver(); }
 
   function iniciar(r = document) { r.querySelectorAll('[data-icone]:not(option)').forEach(x => x.prepend(icone(x.dataset.icone))); r.querySelectorAll('select[data-menu]').forEach(menu); r.querySelectorAll('input[data-data]').forEach(data); r.querySelectorAll('.contador').forEach(contador); }
-  iniciar(); return { icone, figura, escolherIcone, menu, data, contador, quantos, tres, iniciar, DESENHOS };
+  iniciar(); return { icone, figura, pontos9, escolherIcone, menu, data, contador, quantos, tres, iniciar, DESENHOS };
 })();

@@ -6,14 +6,17 @@ window.Foto = (() => {
   const libheif = () => heif ||= new Promise((ok, mau) => { const s = document.createElement('script'); s.src = base + 'terceiros/libheif/libheif-bundle.js'; s.onload = async () => { try { let l = window.libheif; if (typeof l === 'function') l = await l(); if (l?.ready) await l.ready; ok(l); } catch (e) { mau(e); } }; s.onerror = mau; document.head.append(s); });
   async function lerHeic(f) {
     const l = await libheif(), im = new l.HeifDecoder().decode(new Uint8Array(await f.arrayBuffer())); if (!im?.length) throw new Error('HEIC sem imagem');
-    const i = im.find(x => x.is_primary?.()) || im[0], w = i.get_width(), h = i.get_height(), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), d = g.createImageData(w, h);
+    const i = im.find(x => x.is_primary?.()) || im[0], w = i.get_width(), h = i.get_height(); if (!(w * h <= 1e8)) throw new Error('HEIC grande demais'); const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), d = g.createImageData(w, h);
     await new Promise((ok, mau) => i.display(d, r => r ? ok() : mau(new Error('HEIC ilegível')))); g.putImageData(d, 0, 0); return c;
   }
   const carregar = url => new Promise((ok, mau) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => mau(new Error('imagem ilegível')); i.src = url; });
   const paraUrl = c => new Promise(ok => c.toBlob(b => ok(URL.createObjectURL(b)), 'image/jpeg', .9));
   // A data em que a fotografia foi tirada está nos metadados como "AAAA:MM:DD HH:MM:SS". A mais antiga é a original.
   async function dataDe(f) { const t = new TextDecoder('latin1').decode(await f.slice(0, 1 << 20).arrayBuffer()), l = [...t.matchAll(/((?:19|20)\d\d):([01]\d):([0-3]\d) [0-2]\d:[0-5]\d:[0-5]\d/g)].map(m => `${m[1]}-${m[2]}-${m[3]}`).filter(d => !Number.isNaN(Date.parse(d))).sort(); return l[0] || ''; }
+  // Um SVG é um documento, não uma fotografia. Os tetos travam ficheiros feitos para encher a memória.
   async function abrir(f) {
+    if (f.size > 100 * 2 ** 20) throw new Error('Este ficheiro é grande demais. Experimenta uma fotografia até 100 MB.');
+    if (/svg/i.test(f.type) || /\.svgz?$/i.test(f.name || '')) throw new Error('Não consegui abrir este ficheiro. Experimenta uma fotografia em JPG, PNG ou HEIC.');
     let fonte; const u = URL.createObjectURL(f);
     try { fonte = await carregar(u); await fonte.decode?.(); } catch { const c = new TextDecoder('latin1').decode(await f.slice(4, 32).arrayBuffer()); if (!/ftyp.*(hei|hev|mif1|msf1)/s.test(c)) throw new Error('Não consegui abrir este ficheiro. Experimenta uma fotografia em JPG, PNG ou HEIC.'); try { fonte = await lerHeic(f); } catch { throw new Error('Não consegui ler este HEIC. Exporta-o em JPG e tenta outra vez.'); } }
     const w = fonte.naturalWidth || fonte.width, h = fonte.naturalHeight || fonte.height, e = Math.min(1, MAX / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * e); c.height = Math.round(h * e); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(fonte, 0, 0, c.width, c.height);

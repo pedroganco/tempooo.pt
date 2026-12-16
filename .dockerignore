@@ -1,0 +1,12 @@
+.git
+.DS_Store
+node_modules
+.next
+.env
+.env*.local
+docs
+CLAUDE.md
+AGENTS.md
+dados
+public/terceiros
+*.tsbuildinfo

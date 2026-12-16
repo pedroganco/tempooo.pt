@@ -17,15 +17,17 @@ export type Estado = {
   soltas: Record<string, string[]>;
   escolhida: Record<string, string>;
   fotos: Fotografia[];
+  copia?: { feita: string; marca: string } | null; // a última cópia em ficheiro: quando, e o resumo do que lá ia
 };
 type Registo = Estado & { versao: 1; rev: number };
-type Imagem = { bytes: ArrayBuffer; tipo: string };
+export type Imagem = { bytes: ArrayBuffer; tipo: string };
 
 const BASE = "tempooo";
 const ids = new Map<string, string>(); // URL blob: -> id
 let gravadas = new Set<string>(); // ids que estão mesmo na base
 let vida: string | null = null; // identificador da vida aberta
 let rev = 0; // última versão que este separador leu ou escreveu
+let gravado = ""; // o que este separador sabe que está na base, para não gravar sem haver mudança
 let ligacao: Promise<IDBDatabase> | null = null;
 
 const pedido = <T>(p: IDBRequest<T>) =>
@@ -50,7 +52,10 @@ function abrir() {
     };
     p.onsuccess = () => {
       const bd = p.result;
-      bd.onversionchange = () => bd.close(); // outro separador está a apagar tudo
+      bd.onversionchange = () => {
+        bd.close(); // outro separador está a apagar tudo; a próxima leitura abre uma ligação nova
+        ligacao = null;
+      };
       bd.onclose = () => (ligacao = null);
       ok(bd);
     };
@@ -62,7 +67,7 @@ function abrir() {
 }
 
 /** Troca cada referência a uma fotografia (URL ou id) pelo que `f` devolver; as que faltam desaparecem. */
-function trocar(e: Estado, f: (x: string) => string | undefined): Estado {
+export function trocar(e: Estado, f: (x: string) => string | undefined): Estado {
   const lista = (l: string[]) => l.map(f).filter((x): x is string => !!x);
   return {
     ...e,
@@ -97,6 +102,7 @@ export async function ler(): Promise<Estado | null> {
   ]);
   vida = v;
   rev = registo.rev;
+  gravado = tudo(registo);
   const urls = new Map<string, string>();
   chaves.forEach((c, i) => {
     const id = (c as [string, string])[1];
@@ -108,12 +114,52 @@ export async function ler(): Promise<Estado | null> {
   return trocar(registo, (id) => urls.get(id));
 }
 
+function idDe(url: string) {
+  let id = ids.get(url);
+  if (!id) ids.set(url, (id = idNovo()));
+  return id;
+}
+
+/** Um resumo curto do que a pessoa escreveu e juntou. Vista, idade e avisos ficam de fora: mudá-los não desatualiza a cópia. */
+function resumo(e: Estado) {
+  const anos = (o: Record<string, unknown>) => Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1));
+  const t = JSON.stringify([
+    e.nasc,
+    e.cats.map((c) => [c.id, c.nome, c.icone ?? null]),
+    e.marcos.map((m) => [m.d, m.nome, m.nota || "", m.foto, m.cat, !!m.nasc]),
+    anos(e.soltas),
+    anos(e.escolhida),
+    e.fotos.map((f) => [f.url, f.orig, f.k.x, f.k.y, f.k.z]).sort((a, b) => (a[0] < b[0] ? -1 : 1)),
+  ]);
+  let a = 0xdeadbeef;
+  let b = 0x41c6ce57; // cyrb53: chega para notar uma mudança, e funciona fora de HTTPS
+  for (let i = 0; i < t.length; i++) {
+    a = Math.imul(a ^ t.charCodeAt(i), 2654435761);
+    b = Math.imul(b ^ t.charCodeAt(i), 1597334677);
+  }
+  return (a >>> 0).toString(36) + (b >>> 0).toString(36) + t.length.toString(36);
+}
+const tudo = (e: Estado) => JSON.stringify([resumo(e), e.vista, e.idade, e.seguinte, e.avisado, e.copia?.feita, e.copia?.marca]);
+export const assinatura = (e: Estado) => resumo(trocar(e, idDe));
+
+/** Um put que rebente logo (falta de memória) não cancela a transação: sem isto, o que já foi pedido ficava gravado a meio. */
+function tudoOuNada(t: IDBTransaction, f: () => void) {
+  try {
+    f();
+  } catch (e) {
+    t.abort();
+    throw e;
+  }
+}
+
 async function escrever(e: Estado) {
+  // Abrir a página também passa por aqui. Gravar sem mudanças subia o rev e fazia outro separador aberto perder a mudança seguinte.
+  const conteudo = tudo(trocar(e, idDe));
+  if (vida && conteudo === gravado) return;
   const usados = new Set<string>();
   const novas = new Map<string, Imagem>();
   for (const url of new Set(e.fotos.flatMap((f) => [f.url, f.orig]))) {
-    let id = ids.get(url);
-    if (!id) ids.set(url, (id = idNovo()));
+    const id = idDe(url);
     usados.add(id);
     if (gravadas.has(id)) continue;
     const b = await (await fetch(url)).blob();
@@ -133,13 +179,16 @@ async function escrever(e: Estado) {
     location.reload();
     return;
   }
-  for (const [id, i] of novas) imagens.put(i, [esta, id]);
-  for (const id of gravadas) if (!usados.has(id)) imagens.delete([esta, id]);
   const r: Registo = { ...trocar(e, (u) => ids.get(u)), versao: 1, rev: rev + 1 };
-  vidas.put(r, esta);
+  tudoOuNada(t, () => {
+    for (const [id, i] of novas) imagens.put(i, [esta, id]);
+    for (const id of gravadas) if (!usados.has(id)) imagens.delete([esta, id]);
+    vidas.put(r, esta);
+  });
   await acaba;
   vida = esta;
   rev = r.rev;
+  gravado = conteudo;
   gravadas = usados;
 }
 
@@ -169,6 +218,37 @@ export function guardar(obter: () => Estado, aviso: (ok: boolean) => void) {
   })();
 }
 
+/** Outro separador mudou a vida entretanto: é preciso recarregar antes de decidir. */
+export class Mudou extends Error {}
+
+/** Troca a vida deste aparelho pela de uma cópia, numa só transação: ou fica tudo, ou não muda nada. */
+export async function substituir(e: Estado, imagensNovas: Map<string, Imagem>) {
+  porGuardar = null;
+  await aGuardar;
+  const novos = new Map([...imagensNovas.keys()].map((nome) => [nome, idNovo()]));
+  const nova = trocar(e, (nome) => novos.get(nome));
+  if (nova.copia) nova.copia = { ...nova.copia, marca: resumo(nova) };
+  const bd = await abrir();
+  const t = bd.transaction(["vidas", "imagens"], "readwrite");
+  const acaba = fim(t);
+  acaba.catch(() => {});
+  const vidas = t.objectStore("vidas");
+  const imagens = t.objectStore("imagens");
+  // o mesmo identificador com outro rev: um separador antigo nota a diferença e recarrega em vez de escrever por cima
+  const esta = vida ?? idNovo();
+  const mudou = vida ? (await pedido<Registo | undefined>(vidas.get(vida)))?.rev !== rev : (await pedido(vidas.count())) > 0;
+  if (mudou) {
+    t.abort();
+    throw new Mudou();
+  }
+  tudoOuNada(t, () => {
+    imagens.delete(imagensDe(esta));
+    for (const [nome, i] of imagensNovas) imagens.put(i, [esta, novos.get(nome)!]);
+    vidas.put({ ...nova, versao: 1, rev: rev + 1 } satisfies Registo, esta);
+  });
+  await acaba;
+}
+
 export async function apagarTudo() {
   porGuardar = null;
   await aGuardar;
@@ -179,6 +259,7 @@ export async function apagarTudo() {
   await fim(t);
   vida = null;
   rev = 0;
+  gravado = "";
   gravadas = new Set();
   bd.close();
   ligacao = null;

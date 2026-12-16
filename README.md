@@ -6,6 +6,8 @@ Dizes quando nasceste e vês a tua vida em pontos: meses, semanas ou dias. Marca
 
 Tudo acontece no browser. A data, os textos e as fotografias ficam guardados no aparelho (IndexedDB) e não são enviados para lado nenhum. Não há contas nem servidor com dados. Quem limpar os dados do browser perde o que lá tinha, e alguns browsers, como o Safari, podem apagá-los sozinhos ao fim de algum tempo sem visitas.
 
+"Guardar uma cópia" faz um zip com tudo, que se volta a abrir no site.
+
 É uma prova de conceito. Foi testada sobretudo no Chrome.
 
 ## Correr
@@ -26,7 +28,8 @@ Para produção: `npm run build && npm start`. A partilha de ficheiros e a grava
 ## Como está feito
 
 - `src/motor/`: a aplicação, em JavaScript sem dependências. `pontos.js` trata da entrada, do mapa e dos marcos, `fotografia.js` do recorte, `partilha.js` das imagens, `livro.js` do livro, `morfose.js` e `mp4.js` do vídeo.
-- `src/lib/armazem.ts`: guardar e ler no aparelho.
+- `src/lib/`: guardar e ler no aparelho (`armazem.ts`) e a cópia em ficheiro (`copia.ts`, `zip.ts`).
+- `legal/`: privacidade, termos e licenças.
 - `src/desenho/`: CSS e letra.
 - `marca/`: logótipo, ícone e mascote.
 - `next.config.ts`: a política de segurança que impede pedidos para fora.
@@ -41,7 +44,7 @@ Troca o nome e o conteúdo de `marca/`, e define o endereço que vai escrito nas
 NEXT_PUBLIC_ENDERECO=exemplo.pt npm run build
 ```
 
-A página pede aos motores de busca que não a indexem. Isso muda-se em `src/app/layout.tsx`.
+Troca também os textos de `legal/`, as ligações de `src/lib/legais.ts`, a identificação no rodapé (`src/motor/marcacao.ts`) e o endereço em `src/app/layout.tsx`: os que lá estão são de quem explora o tempooo.pt. Há um `Dockerfile` que escuta na porta 3000.
 
 ## Licença
 

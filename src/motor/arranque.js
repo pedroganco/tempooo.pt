@@ -1,7 +1,8 @@
-// Os motores da maqueta, por ordem. Cada um publica-se em window (Ponto, Pingo, Foto, PARTILHA, VIDA, MORFOSE, LIVRO)
+// Os motores da maqueta, por ordem. Cada um publica-se em window (Ponto, SOM, Pingo, Foto, PARTILHA, VIDA, MORFOSE, LIVRO)
 // e mexe diretamente no HTML de marcacao.ts. Só corre no browser.
 import './icones';
 import './componentes';
+import './som';
 import '../../marca/mascote';
 import './fotografia';
 import './partilha';

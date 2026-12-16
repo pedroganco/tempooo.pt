@@ -1,6 +1,6 @@
 // Vida de exemplo: a Marta não existe, e as fotografias são geradas por IA. Só se usa com ?exemplo.
 window.EXEMPLO = {
-  nascimento: '1986-03-14', escolhido: 'Casamento', categorias: [{ nome: 'Música', icone: 'musica' }],
+  nascimento: '1986-03-14', escolhido: 'Casamento', categorias: [],
   // [data, marco, categoria, fotografia (0 = nenhuma), como foi]
   marcos: [
     ['1986-03-14', 'Nasci', 'Família', 1, 'Às sete da manhã, com a avó à espera no corredor. O meu pai chegou atrasado e com flores.'],
@@ -11,8 +11,8 @@ window.EXEMPLO = {
     ['1998-08-30', 'Mudámos para a cidade', 'Família', 0, 'Deixei o quintal, as galinhas e a Sofia. Escrevemos cartas até ao Natal.'],
     ['2004-07-22', 'Carta de condução', 'Conquistas', 3, 'À segunda. O carro da avó só pegava nas descidas.'],
     ['2004-09-27', 'Entrei na faculdade', 'Educação', 0, 'Um quarto com vista para uma parede, e nunca me senti tão livre.'],
-    ['2005-11-12', 'Comprei a guitarra', 'Música', 9, 'Quatro meses a servir às mesas. Aprendi três acordes e toquei-os um ano inteiro.'],
-    ['2007-07-19', 'O concerto à chuva', 'Música', 10, 'Perdemos o último comboio e cantámos até de manhã. Ainda sei a letra toda.'],
+    ['2005-11-12', 'Comprei a guitarra', 'Conquistas', 9, 'Quatro meses a servir às mesas. Aprendi três acordes e toquei-os um ano inteiro.'],
+    ['2007-07-19', 'O concerto à chuva', 'Relações', 10, 'Perdemos o último comboio e cantámos até de manhã. Ainda sei a letra toda.'],
     ['2008-02-04', 'Seis meses em Bolonha', 'Viagens', 11, 'Cheguei sem saber pedir um café. Voltei a sonhar em italiano.'],
     ['2009-07-03', 'Acabei o curso', 'Educação', 4, 'O avô Joaquim, que só fez a quarta classe, leu o diploma em voz alta.'],
     ['2010-02-01', 'Primeiro emprego', 'Profissional', 0, 'Três meses a tirar cópias e a aprender os nomes de toda a gente.'],

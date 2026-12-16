@@ -31,7 +31,7 @@ Replace the name and the contents of `marca/`, and set the address written on im
 NEXT_PUBLIC_ENDERECO=example.com npm run build
 ```
 
-The page asks search engines not to index it. Change that in `src/app/layout.tsx`.
+Also replace the texts in `legal/`, the links in `src/lib/legais.ts`, the company details in the footer (`src/motor/marcacao.ts`) and the address in `src/app/layout.tsx`: the current ones belong to whoever runs tempooo.pt. There is a `Dockerfile` that listens on port 3000.
 
 ## Licence
 
