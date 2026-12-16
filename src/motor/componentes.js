@@ -26,7 +26,7 @@ window.Ponto = (() => {
   function quantos(n) { const s = el('span', 'quantos'); s.setAttribute('aria-hidden', 'true'); if (!n) s.append(el('i', 'zero')); else if (n <= 5) for (let i = 0; i < n; i++) s.append(el('i')); else s.append(el('i'), String(n)); return s; }
 
   // ---------- menu ----------
-  // O <select> continua a guardar o valor e a lançar "change". data-n na opção mostra a quantidade; data-acao no select junta uma ação ao fundo.
+  // O <select> continua a guardar o valor e a lançar "change". data-n na opção mostra a quantidade; data-acao no select junta uma ação ao fundo; data-justo dá ao painel a largura do botão.
   let serie = 0;
   function menu(sel) {
     const id = 'menu' + ++serie, cx = el('div', 'menu'), bt = el('button', 'menu-botao'), nome = el('span', 'nome'), pn = el('div', 'menu-painel'), ul = el('ul'); let ativa = 0, escrita = '', rel;
@@ -41,7 +41,7 @@ window.Ponto = (() => {
       pn.querySelector('.texto')?.remove(); if (sel.dataset.acao) { const b = el('button', 'texto', sel.dataset.acao); b.type = 'button'; b.onclick = () => { pn.hidePopover(); sel.dispatchEvent(new Event('acao')); }; pn.append(b); } }
     function marcar(i, ver = true) { const l = ul.children; l[ativa]?.classList.remove('ativa'); ativa = Math.max(0, Math.min(l.length - 1, i)); l[ativa].classList.add('ativa'); ul.setAttribute('aria-activedescendant', l[ativa].id); if (ver) l[ativa].scrollIntoView({ block: 'nearest' }); }
     function escolher(i) { const mudou = sel.selectedIndex !== i; sel.selectedIndex = i; mostrar(); pn.hidePopover(); bt.focus(); if (mudou) sel.dispatchEvent(new Event('change', { bubbles: true })); }
-    function situar() { const r = bt.getBoundingClientRect(), baixo = innerHeight - r.bottom - 16, cima = r.top - 16, h = Math.min(pn.scrollHeight + 4, 420), sobe = baixo < h && cima > baixo; pn.style.minWidth = Math.max(r.width, 210) + 'px'; pn.style.maxWidth = 'calc(100vw - 24px)'; pn.style.maxHeight = Math.min(420, sobe ? cima : baixo) + 'px';
+    function situar() { const r = bt.getBoundingClientRect(), justo = 'justo' in sel.dataset; if (justo) pn.style.width = r.width + 'px'; const baixo = innerHeight - r.bottom - 16, cima = r.top - 16, h = Math.min(pn.scrollHeight + 4, 420), sobe = baixo < h && cima > baixo; if (!justo) { pn.style.minWidth = Math.max(r.width, 210) + 'px'; pn.style.maxWidth = 'calc(100vw - 24px)'; } pn.style.maxHeight = Math.min(420, sobe ? cima : baixo) + 'px';
       pn.style.left = Math.max(12, Math.min(r.left, innerWidth - pn.offsetWidth - 12)) + 'px'; pn.style.top = sobe ? 'auto' : r.bottom + 6 + 'px'; pn.style.bottom = sobe ? innerHeight - r.top + 6 + 'px' : 'auto'; }
     const fechar = () => { if (pn.matches(':popover-open')) situar(); };
     pn.addEventListener('toggle', e => { const a = e.newState === 'open'; bt.setAttribute('aria-expanded', a); (a ? addEventListener : removeEventListener)('scroll', fechar, true); (a ? addEventListener : removeEventListener)('resize', fechar); });

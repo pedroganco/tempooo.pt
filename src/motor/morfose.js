@@ -80,14 +80,16 @@
   }
 
   // ---------- gravar ----------
-  async function gravar(P, f, avanco, parar) {
-    const A = FORMATOS[f], c = document.createElement('canvas'); c.width = A.W; c.height = A.H; const g = c.getContext('2d', { alpha: false }), n = Math.round(P.total * FPS), cfg = { width: A.W, height: A.H, bitrate: 9e6, framerate: FPS, avc: { format: 'avc' }, latencyMode: 'realtime' };
+  // A versão leve é para enviar: 720 px de largura e cerca de um terço do tamanho. O quadro desenha-se já nessa medida.
+  async function gravar(P, f, leve, avanco, parar) {
+    const B = FORMATOS[f], e0 = leve ? 2 / 3 : 1, taxa = leve ? 1.2e6 : 9e6, A = { W: Math.round(B.W * e0), H: Math.round(B.H * e0) }, c = document.createElement('canvas'); c.width = A.W; c.height = A.H; const g = c.getContext('2d', { alpha: false }), n = Math.round(P.total * FPS), cfg = { width: A.W, height: A.H, bitrate: taxa, framerate: FPS, avc: { format: 'avc' }, latencyMode: 'realtime' };
+    if (leve) { g.setTransform(e0, 0, 0, e0, 0, 0); g.imageSmoothingQuality = 'high'; }
     let codec = null; if (window.VideoEncoder) for (const k of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']) if ((await VideoEncoder.isConfigSupported({ ...cfg, codec: k }).catch(() => ({}))).supported) { codec = k; break; }
     if (codec) { const am = []; let avcC, erro; const e = new VideoEncoder({ output: (q, m) => { if (m?.decoderConfig?.description) avcC = new Uint8Array(m.decoderConfig.description.buffer || m.decoderConfig.description, m.decoderConfig.description.byteOffset || 0, m.decoderConfig.description.byteLength); const b = new Uint8Array(q.byteLength); q.copyTo(b); am.push({ dados: b, chave: q.type === 'key', t: q.timestamp }); }, error: x => { erro = x; } }); e.configure({ ...cfg, codec });
       for (let i = 0; i < n; i++) { if (erro) throw erro; if (parar()) { e.close(); return null; } P.pintar(g, f, i / FPS); const q = new VideoFrame(c, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); e.encode(q, { keyFrame: i % 60 === 0 }); q.close(); avanco(i / n); while (e.encodeQueueSize > 4) await new Promise(o => setTimeout(o, 4)); if (i % 6 === 0) await new Promise(o => setTimeout(o)); }
       await e.flush(); e.close(); if (erro) throw erro; return { blob: fazerMp4({ amostras: am, avcC, w: A.W, h: A.H, fps: FPS }), ext: 'mp4' }; }
     const tipo = ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => window.MediaRecorder?.isTypeSupported(t)); if (!tipo) throw new Error('Este browser não consegue gravar vídeo. Experimenta no Safari ou no Chrome, atualizados.');
-    P.pintar(g, f, 0); const r = new MediaRecorder(c.captureStream(FPS), { mimeType: tipo, videoBitsPerSecond: 9e6 }), ps = []; r.ondataavailable = e => ps.push(e.data); const fim = new Promise(o => { r.onstop = o; }); r.start(); const t0 = performance.now(); let t = 0;
+    P.pintar(g, f, 0); const r = new MediaRecorder(c.captureStream(FPS), { mimeType: tipo, videoBitsPerSecond: taxa }), ps = []; r.ondataavailable = e => ps.push(e.data); const fim = new Promise(o => { r.onstop = o; }); r.start(); const t0 = performance.now(); let t = 0;
     while (t < P.total && !parar()) { await new Promise(requestAnimationFrame); t = (performance.now() - t0) / 1000; P.pintar(g, f, Math.min(t, P.total - .001)); avanco(Math.min(1, t / P.total)); } r.stop(); await fim; return parar() ? null : { blob: new Blob(ps, { type: tipo.split(';')[0] }), ext: tipo.includes('mp4') ? 'mp4' : 'webm' };
   }
 
@@ -97,25 +99,26 @@
   const dizer = (txt, espera) => { $('#v-estado').hidden = !txt; if (txt) procura.expressao(espera ? 'curioso' : 'triste'); clearInterval(lado); if (txt && espera && !calmo) { let s = 1; lado = setInterval(() => { s = -s; procura.olhar(s < 0 ? -18 : 0, 0); }, 550); } else procura.olhar(0, 0); $('#v-txt').textContent = txt || ''; };
   function ver() { if (!P) return; const A = FORMATOS[f]; if (cv.width !== A.W / 2 || cv.height !== A.H / 2) { cv.width = A.W / 2; cv.height = A.H / 2; } const g = cv.getContext('2d'); g.setTransform(.5, 0, 0, .5, 0, 0); P.pintar(g, f, t); }
   function andar(s) { anda = s; cancelAnimationFrame(raf); $('#v-ver').textContent = s ? 'Parar' : 'Ver'; if (!s) return; let a; const p = x => { t = (t + (x - (a ?? x)) / 1000) % P.total; a = x; ver(); raf = requestAnimationFrame(p); }; raf = requestAnimationFrame(p); }
-  const botoes = s => { $('#v-ok').disabled = $('#v-guardar').disabled = !s; $('#v-ver').hidden = !P; };
+  const botoes = s => { $('#v-ok').disabled = $('#v-guardar').disabled = $('#v-leve').disabled = !s; $('#v-ver').hidden = !P; };
   const dataDa = x => { const v = V(), m = v.marcos.find(m => m.foto === x.src && v.ano(m.d) === x.a); return m ? m.d : Math.max(v.nasc, Math.min(v.hoje, Date.UTC(x.a, 6, 1))); };
   async function abrir() {
-    const id = ++vez, l = V().fotos(); P = null; feito = {}; t = 0; $('#v-nota').textContent = ''; cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); botoes(false); formato(f); $('#v-ok').hidden = !navigator.canShare; $('#v-guardar').className = navigator.canShare ? 'texto' : 'acao'; dl.showModal(); dizer('A preparar. Da primeira vez demora um pouco mais', true);
+    const id = ++vez, l = V().fotos(); P = null; feito = {}; t = 0; $('#v-nota').textContent = ''; cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); botoes(false); formato(f); $('#v-ok').hidden = $('#v-versoes').hidden = !navigator.canShare; $('#v-leve').hidden = !!navigator.canShare; $('#v-guardar').className = navigator.canShare ? 'texto' : 'acao'; dl.showModal(); dizer('A preparar. Da primeira vez demora um pouco mais', true);
     try { await obterLeitor(); const F = [], sem = []; for (const x of l) { if (id !== vez) return; dizer(`A procurar a tua cara em ${x.a}`, true); await new Promise(o => setTimeout(o, 10)); const A = await preparar(x.src); if (!A.tem) sem.push(x.a); F.push({ d: dataDa(x), A }); }
       if (id !== vez) return; F.sort((a, b) => a.d - b.d); P = pintor(F, misturador()); dizer(''); $('#v-nota').textContent = sem.length ? `Não encontrei a cara em ${sem.join(', ').replace(/, (\d+)$/, ' e $1')}. ${sem.length === 1 ? 'Essa fotografia passa' : 'Essas fotografias passam'} sem morfose. Ajusta o recorte ou troca.` : ''; botoes(true); if (calmo) { t = 2; ver(); } else andar(true);
     } catch (e) { console.error(e); if (id === vez) dizer(navigator.onLine === false ? 'Sem internet não consigo preparar o vídeo.' : 'Não consegui preparar o vídeo. Fecha e tenta outra vez.'); }
   }
   function formato(x) { f = x; document.querySelectorAll('[data-vf]').forEach(b => b.setAttribute('aria-pressed', b.dataset.vf === f)); cv.style.aspectRatio = f === 'story' ? '9/16' : '4/5'; ver(); }
-  async function ficheiro() { // grava uma vez por formato e guarda o resultado
-    if (feito[f]) return feito[f]; const id = vez, x = f; ocupado = true; andar(false); botoes(false); document.querySelectorAll('[data-vf]').forEach(b => { b.disabled = true; }); const pg = $('#v-prog'); pg.hidden = false;
-    try { const r = await gravar(P, x, k => { const n = Math.floor(k * 20); pg.setAttribute('aria-valuenow', Math.round(k * 100)); [...pg.children].forEach((i, j) => i.classList.toggle('porvir', j > n)); }, () => id !== vez); if (!r) return null; return feito[x] = new File([r.blob], `tempooo-${x}.${r.ext}`, { type: r.blob.type }); }
+  const chave = leve => f + (leve ? '-leve' : '');
+  async function ficheiro(leve = false) { // grava uma vez por formato e por versão, e guarda o resultado
+    const x = chave(leve), de = f; if (feito[x]) return feito[x]; const id = vez; ocupado = true; andar(false); botoes(false); document.querySelectorAll('[data-vf]').forEach(b => { b.disabled = true; }); const pg = $('#v-prog'); pg.hidden = false;
+    try { const r = await gravar(P, de, leve, k => { const n = Math.floor(k * 20); pg.setAttribute('aria-valuenow', Math.round(k * 100)); [...pg.children].forEach((i, j) => i.classList.toggle('porvir', j > n)); }, () => id !== vez); if (!r) return null; return feito[x] = new File([r.blob], `tempooo-${x}.${r.ext}`, { type: r.blob.type }); }
     catch (e) { console.error(e); $('#v-nota').textContent = e.message?.startsWith('Este browser') ? e.message : 'Não consegui gravar o vídeo. Tenta outra vez.'; return null; }
     finally { ocupado = false; pg.hidden = true; document.querySelectorAll('[data-vf]').forEach(b => { b.disabled = false; }); if (id === vez) { botoes(true); if (!calmo) andar(true); } }
   }
   const guardar = q => { const a = document.createElement('a'); a.href = URL.createObjectURL(q); a.download = q.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3e4); };
-  $('#v-guardar').onclick = async () => { const q = await ficheiro(); if (q) guardar(q); };
+  $('#v-guardar').onclick = async () => { const q = await ficheiro(); if (q) guardar(q); }; $('#v-leve').onclick = async () => { const q = await ficheiro(true); if (q) guardar(q); };
   // o iPhone só abre a partilha logo a seguir a um toque: se a gravação demorou, o botão pede um segundo toque
-  $('#v-ok').onclick = async () => { const havia = feito[f], q = await ficheiro(); if (!q) return; if (!navigator.canShare({ files: [q] })) return guardar(q); try { await navigator.share({ files: [q] }); } catch (e) { if (e.name === 'NotAllowedError' && !havia) $('#v-nota').textContent = 'O vídeo está pronto. Toca outra vez em Partilhar.'; else if (e.name !== 'AbortError') guardar(q); } };
+  $('#v-ok').onclick = async () => { const havia = feito[chave(true)], q = await ficheiro(true); if (!q) return; if (!navigator.canShare({ files: [q] })) return guardar(q); try { await navigator.share({ files: [q] }); } catch (e) { if (e.name === 'NotAllowedError' && !havia) $('#v-nota').textContent = 'O vídeo está pronto. Toca outra vez em Partilhar.'; else if (e.name !== 'AbortError') guardar(q); } };
   $('#v-ver').onclick = () => andar(!anda); document.querySelectorAll('[data-vf]').forEach(b => { b.onclick = () => formato(b.dataset.vf); });
   $('#v-fechar').onclick = () => dl.close(); dl.onclose = () => { vez++; andar(false); P = null; }; $('#video').onclick = abrir;
   window.MORFOSE = { preparar, obterLeitor, get P() { return P; }, ficheiro, atualizar() { const n = V().fotos().length; $('#video').disabled = n < 2; $('#video-nota').textContent = n < 2 ? (n ? 'Falta mais uma fotografia para fazer o vídeo.' : 'Com duas fotografias já há vídeo.') : ''; } };

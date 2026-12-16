@@ -70,3 +70,7 @@ fieldset{border:0;padding:0;margin:14px 0}legend{padding:0}#a-sub,legend{color:v
 @media(max-width:380px){.acoes :is(.acao,.contorno){padding:0 10px}}
 @media(max-width:350px){.acoes{gap:2px}.acoes :is(.acao,.contorno){padding:0 8px}.acoes .com-marco::before{display:none}}
 #livro:not(.deitado) #aviso{bottom:84px}
+/* a barra do marco vai de um lado ao outro: a lista não espreita por trás */
+@media(max-width:700px){.leitura{margin-inline:-16px;padding-inline:16px}}
+#v-leve{align-self:center}
+@media(max-width:350px){.leitura{height:auto;min-height:104px}}
