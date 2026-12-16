@@ -1,0 +1,30 @@
+// Vida de exemplo: a Marta não existe, e as fotografias são geradas por IA. Só se usa com ?exemplo.
+window.EXEMPLO = {
+  nascimento: '1986-03-14', escolhido: 'Casamento', categorias: [{ nome: 'Música', icone: 'musica' }],
+  // [data, marco, categoria, fotografia (0 = nenhuma), como foi]
+  marcos: [
+    ['1986-03-14', 'Nasci', 'Família', 1, 'Às sete da manhã, com a avó à espera no corredor. O meu pai chegou atrasado e com flores.'],
+    ['1989-02-11', 'Vi o mar pela primeira vez', 'Viagens', 7, 'Chovia e não quis sair de lá. Perguntei quem é que o tinha deixado aberto.'],
+    ['1990-10-02', 'Nasceu o Rui', 'Família', 0, 'Pedi para o devolverem. Três dias depois já não deixava ninguém pegar-lhe.'],
+    ['1992-09-15', 'Primeiro dia de escola', 'Educação', 2, 'Levei a mochila maior do que eu e não chorei. A minha mãe chorou por mim.'],
+    ['1995-04-23', 'A Pipa veio para casa', 'Família', 8, 'Seguiu-nos desde a feira. Dormiu catorze anos aos pés da minha cama.'],
+    ['1998-08-30', 'Mudámos para a cidade', 'Família', 0, 'Deixei o quintal, as galinhas e a Sofia. Escrevemos cartas até ao Natal.'],
+    ['2004-07-22', 'Carta de condução', 'Conquistas', 3, 'À segunda. O carro da avó só pegava nas descidas.'],
+    ['2004-09-27', 'Entrei na faculdade', 'Educação', 0, 'Um quarto com vista para uma parede, e nunca me senti tão livre.'],
+    ['2005-11-12', 'Comprei a guitarra', 'Música', 9, 'Quatro meses a servir às mesas. Aprendi três acordes e toquei-os um ano inteiro.'],
+    ['2007-07-19', 'O concerto à chuva', 'Música', 10, 'Perdemos o último comboio e cantámos até de manhã. Ainda sei a letra toda.'],
+    ['2008-02-04', 'Seis meses em Bolonha', 'Viagens', 11, 'Cheguei sem saber pedir um café. Voltei a sonhar em italiano.'],
+    ['2009-07-03', 'Acabei o curso', 'Educação', 4, 'O avô Joaquim, que só fez a quarta classe, leu o diploma em voz alta.'],
+    ['2010-02-01', 'Primeiro emprego', 'Profissional', 0, 'Três meses a tirar cópias e a aprender os nomes de toda a gente.'],
+    ['2011-05-07', 'Primeira casa', 'Conquistas', 0, 'Um colchão no chão, uma lâmpada e a chave na mão a noite toda.'],
+    ['2012-03-17', 'Conheci o Miguel', 'Relações', 12, 'Pediu-me o açúcar e ficou três horas. Não põe açúcar no café.'],
+    ['2013-11-08', 'Outono em Quioto', 'Viagens', 13, 'Perdemo-nos todos os dias, de propósito.'],
+    ['2015-06-20', 'Casamento', 'Relações', 5, 'Choveu de manhã e abriu à tarde. O meu pai dançou.'],
+    ['2018-02-09', 'Nasceu a Inês', 'Família', 14, 'Três quilos e cem. O mundo inteiro coube num cobertor.'],
+    ['2019-05-12', 'O último dia do avô Joaquim', 'Família', 0, 'Segurei-lhe a mão. Tinha ainda terra nas unhas, de plantar os tomates.'],
+    ['2021-10-04', 'Nasceu o Tomás', 'Família', 15, 'A Inês pediu para o devolvermos.'],
+    ['2022-11-06', 'Primeira maratona', 'Conquistas', 16, 'Quatro horas e cinquenta e um. Ao quilómetro trinta e cinco odiei toda a gente.'],
+    ['2024-08-17', 'Subida ao Pico', 'Viagens', 6, 'Subimos de noite para ver nascer o sol. Nunca tive tanto frio nem tanta vontade de ficar.'],
+    ['2025-09-01', 'Abri o meu ateliê', 'Profissional', 17, 'Despedi-me numa sexta e na segunda tinha barro até aos cotovelos.'],
+    ['2026-03-14', 'Quarenta', 'Família', 18, 'A Inês pôs sete velas, porque foi o que havia. Pedi mais do mesmo.'],
+  ] };

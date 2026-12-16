@@ -1,0 +1,50 @@
+# tempooo
+
+[English](README.en.md)
+
+Dizes quando nasceste e vês a tua vida em pontos: meses, semanas ou dias. Marcas os momentos que contam, juntas fotografias e, no fim, tens um livro, imagens para partilhar e um vídeo da tua cara a mudar com os anos.
+
+Tudo acontece no browser. A data, os textos e as fotografias ficam guardados no aparelho (IndexedDB) e não são enviados para lado nenhum. Não há contas nem servidor com dados. Quem limpar os dados do browser perde o que lá tinha, e alguns browsers, como o Safari, podem apagá-los sozinhos ao fim de algum tempo sem visitas.
+
+É uma prova de conceito. Foi testada sobretudo no Chrome.
+
+## Correr
+
+Precisas do Node 22 ou mais recente.
+
+```bash
+npm install
+npm run dev     # http://127.0.0.1:3070
+```
+
+Em `/?exemplo` abre a vida de uma pessoa inventada.
+
+Na primeira vez, `npm run dev` e `npm run build` descarregam o modelo que encontra a cara nas fotografias (3,6 MB) e preparam as bibliotecas em `public/terceiros/`. O script está em `scripts/terceiros.mjs`.
+
+Para produção: `npm run build && npm start`. A partilha de ficheiros e a gravação do vídeo só funcionam em HTTPS ou em `localhost`.
+
+## Como está feito
+
+- `src/motor/`: a aplicação, em JavaScript sem dependências. `pontos.js` trata da entrada, do mapa e dos marcos, `fotografia.js` do recorte, `partilha.js` das imagens, `livro.js` do livro, `morfose.js` e `mp4.js` do vídeo.
+- `src/lib/armazem.ts`: guardar e ler no aparelho.
+- `src/desenho/`: CSS e letra.
+- `marca/`: logótipo, ícone e mascote.
+- `next.config.ts`: a política de segurança que impede pedidos para fora.
+
+O Next.js serve a página e pouco mais.
+
+## Publicar a tua versão
+
+Troca o nome e o conteúdo de `marca/`, e define o endereço que vai escrito nas imagens e no vídeo:
+
+```bash
+NEXT_PUBLIC_ENDERECO=exemplo.pt npm run build
+```
+
+A página pede aos motores de busca que não a indexem. Isso muda-se em `src/app/layout.tsx`.
+
+## Licença
+
+O código está sob a licença [MIT](LICENSE). O nome, o logótipo e a mascote ficam de fora: vê [marca/LICENSE.md](marca/LICENSE.md). As bibliotecas, a letra e os dados de terceiros mantêm as suas licenças: vê [TERCEIROS.md](TERCEIROS.md).
+
+Construído por [Pedro Ganço](https://www.instagram.com/pedroganco.ai).

@@ -1,0 +1,139 @@
+/* Componentes do tempooo. Consomem só tokens semânticos de tokens.css. Comportamento em componentes.js. */
+@font-face{font-family:Schibsted;src:url(fontes/schibsted.woff2);font-weight:400 700;font-display:swap}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{background:var(--cor-fundo-pagina);color:var(--cor-texto-principal);font:400 var(--letra-tamanho-texto)/1.5 var(--letra-familia);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit;letter-spacing:inherit}button{background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--cor-foco);outline-offset:3px}
+h1,h2,h3{font-weight:var(--letra-peso-titulo);letter-spacing:-.02em;line-height:1.15}
+.so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Marca */
+.marca{--x:.52em;display:inline-flex;align-items:baseline;font-size:26px;font-weight:var(--letra-peso-forte);letter-spacing:-.02em;line-height:1}
+.marca svg{height:calc(var(--x)*1.04);width:auto;margin-left:.045em}
+
+/* O ponto e os seus estados */
+.ponto{--d:var(--ponto-escolha);display:inline-block;flex:none;width:var(--d);height:var(--d);border-radius:50%;background:var(--cor-ponto-vivido)}
+.ponto.agora{border:max(1.5px,calc(var(--d)*.09)) solid var(--cor-ponto-vivido);background:linear-gradient(90deg,var(--cor-ponto-vivido) 50%,transparent 50%)}
+.ponto.porvir{border:max(1.5px,calc(var(--d)*.09)) solid var(--cor-ponto-contorno);background:none}
+.ponto.marco{background:var(--cor-ponto-marco)}
+.ponto.com-foto{background:radial-gradient(circle,var(--cor-ponto-marco) 44%,transparent 47%);border:max(1.5px,calc(var(--d)*.1)) solid var(--cor-ponto-marco)}
+
+/* Ícones: grelha de 5 por 5 pontos, desenhados por componentes.js */
+.icone{display:inline-block;flex:none;width:15px;height:15px;fill:currentColor}
+
+/* Botões: o ponto esticado */
+.acao,.contorno{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:var(--ponto-alvo);padding:0 20px;border-radius:var(--raio-ponto);font-weight:var(--letra-peso-forte);white-space:nowrap;transition:background var(--tempo-resposta),color var(--tempo-resposta),box-shadow var(--tempo-resposta)}
+.acao{background:var(--cor-fundo-inverso);color:var(--cor-texto-inverso)}
+.contorno{box-shadow:inset 0 0 0 1.5px var(--cor-ponto-contorno)}
+.acao.com-marco::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--cor-ponto-marco-inverso);transition:transform var(--tempo-passagem) var(--curva-sair)}
+:is(.acao,.contorno)[disabled]{background:none;color:var(--cor-texto-secundario);box-shadow:inset 0 0 0 1.5px var(--cor-ponto-apagado);cursor:not-allowed}
+.contorno:active:not([disabled]),.contorno.e-premido{background:var(--cor-fundo-inverso);color:var(--cor-texto-inverso);box-shadow:none}
+.acao:active:not([disabled]),.acao.e-premido{background:var(--cor-texto-secundario)}
+/* texto com ação: sublinhado de pontos, que se une ao passar */
+.texto{display:inline-flex;align-items:center;min-height:var(--ponto-alvo);padding:0 8px;color:var(--cor-texto-secundario);border-radius:22px;white-space:nowrap;text-decoration:underline dotted 2px;text-underline-offset:5px}
+.texto.perigo{color:var(--cor-texto-marco)}
+.redondo{display:inline-grid;place-items:center;flex:none;width:var(--ponto-alvo);height:var(--ponto-alvo);border-radius:50%;transition:background var(--tempo-resposta)}
+
+/* Escolha: uma de várias. O ponto escolhido enche */
+.escolha{display:flex;flex-wrap:wrap;gap:0 18px}
+.escolha button{display:inline-flex;align-items:center;gap:8px;min-height:var(--ponto-alvo);color:var(--cor-texto-secundario);white-space:nowrap}
+.escolha button::before{content:"";width:var(--ponto-escolha);height:var(--ponto-escolha);border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--cor-ponto-contorno);transition:box-shadow var(--tempo-passagem) var(--curva-sair)}
+.escolha [aria-pressed=true]{color:var(--cor-texto-principal)}
+.escolha [aria-pressed=true]::before{box-shadow:inset 0 0 0 8px var(--cor-ponto-vivido)}
+
+/* Menu: substitui o select do sistema */
+.menu{position:relative;display:inline-flex;min-width:0}.menu>select{display:none}
+.menu-botao{display:flex;align-items:center;gap:10px;width:100%;min-height:var(--ponto-alvo);padding:0 18px 0 20px;border-radius:var(--raio-ponto);box-shadow:inset 0 0 0 1.5px var(--cor-ponto-contorno);text-align:left;transition:box-shadow var(--tempo-resposta)}
+.menu-botao .nome{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu-botao .icone{width:13px;height:13px;transition:transform var(--tempo-passagem) var(--curva-sair)}
+.menu-botao[aria-expanded=true]{box-shadow:inset 0 0 0 2px var(--cor-texto-principal)}.menu-botao[aria-expanded=true] .icone{transform:rotate(180deg)}
+.menu-painel{position:fixed;inset:auto;margin:0;padding:8px;border:1.5px solid var(--cor-texto-principal);border-radius:var(--raio-menu);background:var(--cor-fundo-pagina);color:var(--cor-texto-principal);overflow:auto;overscroll-behavior:contain}
+.menu-painel:popover-open{animation:abrir var(--tempo-resposta) var(--curva-sair)}@keyframes abrir{from{opacity:0;transform:translateY(-6px)}}
+.menu-painel ul{list-style:none;padding:0;outline:0}
+.menu-painel li{display:flex;align-items:center;gap:12px;min-height:var(--ponto-alvo);padding:6px 14px 6px 12px;border-radius:var(--raio-ponto);cursor:pointer;line-height:1.3}
+.menu-painel li::before{content:"";flex:none;width:var(--ponto-escolha);height:var(--ponto-escolha);border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--cor-ponto-contorno)}
+.menu-painel li[aria-selected=true]::before{box-shadow:inset 0 0 0 8px var(--cor-ponto-vivido)}
+.menu-painel li.ativa{background:var(--cor-fundo-suave)}
+.menu-painel li .nome{flex:1}
+.menu-painel .texto{margin:4px 4px 0;padding-top:4px}
+/* quantidade em pontos: até cinco contam-se, acima disso leva número */
+.quantos{display:inline-flex;align-items:center;gap:4px;color:var(--cor-texto-secundario);font-size:var(--letra-tamanho-nota)}
+.quantos i{width:7px;height:7px;border-radius:50%;background:var(--cor-ponto-marco)}.quantos i.zero{background:none;box-shadow:inset 0 0 0 1.5px var(--cor-ponto-contorno)}
+
+/* Contador: um número com menos e mais */
+.contador{display:inline-flex;align-items:center;color:var(--cor-texto-secundario);white-space:nowrap}
+.contador input{width:36px;height:var(--ponto-alvo);border:0;background:none;color:var(--cor-texto-principal);font-weight:var(--letra-peso-forte);text-align:center;padding:0;appearance:textfield;-moz-appearance:textfield;border-radius:8px}
+.contador input::-webkit-inner-spin-button{appearance:none;margin:0}
+.contador .redondo{width:36px}.contador .redondo::before{content:"";grid-area:1/1;width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--cor-ponto-contorno)}.contador .redondo .icone{grid-area:1/1;width:11px;height:11px;color:var(--cor-texto-principal)}
+.contador .redondo[disabled]{opacity:.4;cursor:not-allowed}.contador>span:first-child{margin-right:4px}.contador>span:last-child{margin-left:4px}
+
+/* Campos: a linha é uma série de pontos e une-se quando se escreve */
+.campo{display:block;margin-bottom:var(--espaco-4)}.campo>.rotulo,.tres label{display:block;color:var(--cor-texto-secundario);font-size:var(--letra-tamanho-nota)}
+.linha{display:block;width:100%;height:48px;padding:0;border:0;border-radius:0;background:radial-gradient(circle at 2px 2px,var(--cor-ponto-contorno) 1.25px,transparent 1.7px) 0 100%/6px 4px repeat-x;font-size:18px;color:var(--cor-texto-principal)}
+.linha.longa{height:auto;min-height:48px;padding:10px 0 12px;line-height:1.4;resize:none;field-sizing:content;max-height:140px}
+.linha::placeholder{color:var(--cor-texto-secundario);opacity:1}
+.linha:focus,.linha.e-foco{outline:0;background:linear-gradient(var(--cor-ponto-vivido),var(--cor-ponto-vivido)) 0 100%/100% 2.5px no-repeat}
+.linha[aria-invalid=true]{background:linear-gradient(var(--cor-ponto-marco),var(--cor-ponto-marco)) 0 100%/100% 2.5px no-repeat}
+.linha[aria-invalid=true]:focus{box-shadow:inset 0 -5px 0 var(--cor-ponto-marco)}
+.erro{min-height:24px;color:var(--cor-texto-erro);font-size:var(--letra-tamanho-nota)}
+.tres{display:flex;gap:14px;border:0;padding:0}.tres .linha{width:52px;font-variant-numeric:tabular-nums}.tres label:nth-of-type(3) .linha{width:76px}
+.tres.grande .linha{width:72px;height:60px;font-size:30px}.tres.grande label:nth-of-type(3) .linha{width:104px}
+
+/* Caixa (sim ou não) e opção (uma de várias, em formulário) */
+.caixa{display:flex;align-items:center;gap:12px;min-height:var(--ponto-alvo);cursor:pointer}
+.caixa input{appearance:none;flex:none;display:grid;place-items:center;width:var(--ponto-caixa);height:var(--ponto-caixa);margin:0;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--cor-ponto-contorno);cursor:pointer;transition:box-shadow var(--tempo-passagem) var(--curva-sair)}
+.caixa input[type=checkbox]:checked{box-shadow:inset 0 0 0 12px var(--cor-ponto-marco)}
+.caixa input[type=checkbox]:checked::after{content:"";width:13px;height:13px;background:var(--visto) center/contain no-repeat}
+.caixa input[type=radio]:checked{box-shadow:inset 0 0 0 12px var(--cor-ponto-vivido)}
+
+/* Fotografia: o ponto com uma cara dentro */
+.o{display:block;flex:none;width:var(--ponto-foto);height:var(--ponto-foto);border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--cor-ponto-contorno);overflow:hidden}.o:has(img){box-shadow:none}.o img{display:block;width:100%;height:100%;object-fit:cover}
+.escolher{position:relative}.escolher input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.escolher:focus-within{outline:2px solid var(--cor-foco);outline-offset:3px}
+
+/* Linha de lista: um marco */
+.marcos{list-style:none;padding:0}
+.marcos li{display:flex;align-items:center;margin:0 -14px;border-radius:var(--raio-ponto)}
+.marcos .item{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:var(--ponto-alvo);padding:4px 6px 4px 14px;text-align:left;line-height:1.3}
+.marcos .ano{min-width:38px;font-variant-numeric:tabular-nums;color:var(--cor-texto-secundario)}.marcos .ponto{--d:var(--ponto-lista)}.marcos .ponto.com-foto{--d:13px;margin:0 -2px}
+.marcos li:has([aria-pressed=true]),.marcos li.e-escolhida{background:var(--cor-fundo-suave)}.marcos [aria-pressed=true]{font-weight:var(--letra-peso-forte)}
+.marcos li{flex-wrap:wrap}.marcos .nota{display:none;flex:0 0 100%;padding:0 20px 14px 14px;color:var(--cor-texto-secundario);font-size:15px;line-height:1.45}.marcos li:has([aria-pressed=true]) .nota{display:block}.marcos li:has([aria-pressed=true]):has(.nota){border-radius:22px}
+.marcos .e{display:none;padding-right:16px}.marcos [aria-pressed=true]+.e{display:inline-flex}
+
+/* Janela, aviso, espera, linha de separação */
+dialog{margin:auto;border:0;border-radius:var(--raio-painel);padding:28px;width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);color:var(--cor-texto-principal);background:var(--cor-fundo-pagina)}dialog::backdrop{background:rgb(28 29 31/.4)}
+dialog[open]{animation:subir var(--tempo-passagem) var(--curva-sair)}@keyframes subir{from{opacity:0;transform:translateY(16px)}}
+.cabeca{display:flex;align-items:center;justify-content:space-between;margin:-8px -14px 12px 0}.cabeca h2,.cabeca .titulo{font-size:var(--letra-tamanho-subtitulo);font-weight:var(--letra-peso-titulo)}
+.fim{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:var(--espaco-6)}.fim .perigo{margin-right:auto;margin-left:-8px}
+.aviso{display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 32px);padding:4px 14px 4px 22px;border-radius:26px;background:var(--cor-fundo-inverso);color:var(--cor-texto-inverso)}.aviso .texto{color:inherit}
+.espera{display:inline-flex;gap:6px}.espera i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor;animation:encher 1.2s infinite}.espera i:nth-child(2){animation-delay:.2s}.espera i:nth-child(3){animation-delay:.4s}@keyframes encher{30%,60%{box-shadow:inset 0 0 0 7px currentColor}}
+.progresso{display:flex;gap:5px}.progresso .ponto{--d:9px}
+.separador{height:4px;border:0;background:radial-gradient(circle at 2px 2px,var(--cor-ponto-apagado) 1.5px,transparent 1.9px) 0 0/10px 4px repeat-x}
+
+@media(hover:hover){.acao:hover:not([disabled]){background:#000}.acao.com-marco:hover::before{transform:scale(1.4)}.contorno:hover:not([disabled]),.menu-botao:hover{box-shadow:inset 0 0 0 1.5px var(--cor-texto-principal)}.texto:hover{text-decoration-style:solid;color:var(--cor-texto-principal)}.redondo:hover{background:var(--cor-fundo-suave)}.contador .redondo:hover{background:none}.contador .redondo:hover::before{box-shadow:inset 0 0 0 1.5px var(--cor-texto-principal)}.escolha button:hover{color:var(--cor-texto-principal)}.escolha button:hover::before{box-shadow:inset 0 0 0 1.5px var(--cor-texto-principal)}.escolha [aria-pressed=true]:hover::before{box-shadow:inset 0 0 0 8px var(--cor-ponto-vivido)}.aviso .texto:hover{color:inherit}}
+.texto.e-hover{text-decoration-style:solid;color:var(--cor-texto-principal)}.contorno.e-hover{box-shadow:inset 0 0 0 1.5px var(--cor-texto-principal)}.acao.e-hover{background:#000}.e-foco:not(.linha){outline:2px solid var(--cor-foco);outline-offset:3px}
+@media(max-width:700px){dialog{margin:auto auto 0;width:100%;max-width:none;border-radius:var(--raio-painel) var(--raio-painel) 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom));max-height:92dvh}}
+@media(prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation:none!important}}
+@media(forced-colors:active){.ponto,.escolha button::before,.menu-painel li::before,.caixa input,.quantos i{border:1px solid CanvasText}.escolha [aria-pressed=true]::before,.menu-painel li[aria-selected=true]::before,.caixa input:checked{background:Highlight;forced-color-adjust:none}}
+
+/* Régua: uma linha de pontos com um ponto grande que se arrasta */
+.regua{appearance:none;width:100%;height:var(--ponto-alvo);margin:0;background:radial-gradient(circle at 5px 2px,var(--cor-ponto-contorno) 1.5px,transparent 1.9px) 0 50%/10px 4px repeat-x;cursor:pointer}
+.regua::-webkit-slider-thumb{appearance:none;width:24px;height:24px;border:0;border-radius:50%;background:var(--cor-ponto-vivido);box-shadow:0 0 0 4px var(--cor-fundo-pagina)}.regua::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:var(--cor-ponto-vivido);box-shadow:0 0 0 4px var(--cor-fundo-pagina)}
+/* Recorte de fotografia */
+.recorte-area{position:relative}.recorte canvas{display:block;width:100%;max-width:min(364px,52dvh);margin:0 auto;aspect-ratio:1;touch-action:none;cursor:grab;border-radius:8px}.recorte canvas:active{cursor:grabbing}
+.recorte-espera{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--cor-texto-secundario)}.a-abrir .recorte-espera{display:flex}
+.zoom{display:flex;align-items:center;gap:14px;max-width:364px;margin:8px auto 0}.recorte .fim{margin-top:8px}.recorte .acao{width:100%}
+/* Fotografias à escolha */
+.fotos-escolha{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:12px 8px}
+.fotos-escolha button{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;font-size:13px;line-height:1.25;color:var(--cor-texto-secundario);border-radius:16px}.fotos-escolha .o{--ponto-foto:68px;outline:0 solid var(--cor-ponto-vivido);transition:outline-width var(--tempo-resposta)}
+.fotos-escolha .nome{max-width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.fotos-escolha [aria-pressed=true]{color:var(--cor-texto-principal);font-weight:var(--letra-peso-forte)}.fotos-escolha [aria-pressed=true] .o{outline-width:3px;outline-offset:2px}.fotos-escolha .o.mais{display:grid;place-items:center;color:var(--cor-texto-principal)}
+/* Ícones de categoria: 9 por 9 pontos */
+.figura{display:inline-block;flex:none;width:22px;height:22px;fill:currentColor}
+.icones-painel{position:fixed;inset:auto;margin:0;padding:14px;width:min(356px,calc(100vw - 24px));max-height:min(420px,70dvh);overflow:auto;border:1.5px solid var(--cor-texto-principal);border-radius:var(--raio-menu);background:var(--cor-fundo-pagina);color:var(--cor-texto-principal)}
+.icones-painel h3{font-size:14px;color:var(--cor-texto-secundario);font-weight:400;letter-spacing:0;margin:10px 4px 4px}.icones-painel h3:first-child{margin-top:0}
+.icones-grelha{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:2px}.icones-grelha button{display:grid;place-items:center;height:44px;border-radius:50%;width:44px}.icones-grelha .figura{width:25px;height:25px}
+.icones-grelha [aria-pressed=true]{background:var(--cor-fundo-inverso);color:var(--cor-texto-inverso)}@media(hover:hover){.icones-grelha button:not([aria-pressed=true]):hover{background:var(--cor-fundo-suave)}}
+/* Balão de um ponto */
+.balao{position:absolute;z-index:1;display:flex;flex-direction:column;gap:8px;padding:14px 14px 14px;border-radius:24px;background:var(--cor-fundo-pagina);border:1.5px solid var(--cor-texto-principal);width:max-content;max-width:300px}.balao p{padding:0 6px;line-height:1.35}.balao .sub{color:var(--cor-texto-secundario);font-size:14px}
+.marcos .figura{width:18px;height:18px;margin-left:auto;color:var(--cor-texto-secundario)}.menu-botao .figura,.menu-painel .figura{width:20px;height:20px}

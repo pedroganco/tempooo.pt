@@ -1,0 +1,57 @@
+/* Os valores do desenho. O resto do CSS só usa estas variáveis. */
+:root {
+  --cor-base-branco: #ffffff;
+  --cor-base-tinta: #1c1d1f;
+  --cor-base-cinza-700: #66696e;
+  --cor-base-cinza-500: #85888e;
+  --cor-base-cinza-300: #d3d5d9;
+  --cor-base-cinza-100: #f1f2f3;
+  --cor-base-vermelho-500: #cf3a14;
+  --cor-base-vermelho-700: #b02e0d;
+  --cor-base-vermelho-300: #ff6a42;
+  --cor-fundo-pagina: var(--cor-base-branco);
+  --cor-fundo-suave: var(--cor-base-cinza-100); /* linha escolhida, hover */
+  --cor-fundo-inverso: var(--cor-base-tinta);
+  --cor-texto-principal: var(--cor-base-tinta);
+  --cor-texto-secundario: var(--cor-base-cinza-700);
+  --cor-texto-inverso: var(--cor-base-branco);
+  --cor-texto-marco: var(--cor-base-vermelho-700); /* vermelho com contraste para texto */
+  --cor-texto-erro: var(--cor-base-vermelho-700);
+  --cor-ponto-vivido: var(--cor-base-tinta);
+  --cor-ponto-contorno: var(--cor-base-cinza-500); /* 3:1 sobre branco */
+  --cor-ponto-apagado: var(--cor-base-cinza-300); /* só pontos com menos de 3,6 px, no mapa */
+  --cor-ponto-marco: var(--cor-base-vermelho-500);
+  --cor-ponto-marco-inverso: var(--cor-base-vermelho-300); /* sobre tinta */
+  --cor-foco: var(--cor-base-vermelho-500);
+  --letra-familia: "Schibsted Grotesk", Schibsted, sans-serif;
+  --letra-peso-normal: 400;
+  --letra-peso-titulo: 500;
+  --letra-peso-forte: 600;
+  --letra-tamanho-nota: 14px;
+  --letra-tamanho-texto: 16px;
+  --letra-tamanho-subtitulo: 22px;
+  --letra-tamanho-titulo: 34px;
+  --letra-tamanho-cena: 64px;
+  --espaco-1: 4px;
+  --espaco-2: 8px;
+  --espaco-3: 12px;
+  --espaco-4: 16px;
+  --espaco-6: 24px;
+  --espaco-8: 32px;
+  --espaco-12: 48px;
+  --espaco-18: 72px;
+  --ponto-icone: 2.6px;
+  --ponto-lista: 9px;
+  --ponto-escolha: 14px;
+  --ponto-caixa: 22px;
+  --ponto-foto: 44px;
+  --ponto-alvo: 44px;
+  --raio-ponto: 999px;
+  --raio-painel: 28px;
+  --raio-menu: 22px;
+  --tempo-resposta: 160ms;
+  --tempo-passagem: 300ms;
+  --tempo-partir: 1000ms;
+  --curva-sair: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --curva-partir: cubic-bezier(0.65, 0, 0.35, 1);
+}

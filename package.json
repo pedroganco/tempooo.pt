@@ -1,0 +1,33 @@
+{
+  "name": "tempooo",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "terceiros": "node scripts/terceiros.mjs",
+    "predev": "npm run terceiros",
+    "dev": "next dev -H 127.0.0.1 -p 3070",
+    "prebuild": "npm run terceiros",
+    "build": "next build",
+    "start": "next start -H 127.0.0.1 -p 3070",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@mediapipe/tasks-vision": "1.3.0",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^22.20.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.5.1",
+    "libheif-js": "1.23.7",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  },
+  "license": "MIT"
+}

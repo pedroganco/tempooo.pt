@@ -1,0 +1,17 @@
+node_modules
+.next
+out
+dist
+coverage
+.env
+.env*.local
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+
+# Fotos e vídeos de teste: nunca entram no git
+/dados/
+
+# MediaPipe e libheif: instalados por scripts/terceiros.mjs
+/public/terceiros/
