@@ -68,6 +68,14 @@ NEXT_PUBLIC_ENDERECO=exemplo.pt npm run build
 
 Troca também os textos de `legal/`, as ligações de `src/lib/legais.ts`, a identificação no rodapé (`src/motor/marcacao.ts`) e o endereço em `src/app/layout.tsx`: os que lá estão são de quem explora o tempooo.pt. Há um `Dockerfile` que escuta na porta 3000.
 
+## Faz a tua
+
+Faz um fork e leva isto para onde quiseres: muda, corta, acrescenta, vende. Só te peço que dês à tua versão um nome, um logótipo e uma mascote teus, porque o Tempooo e o Pingo ficam por cá ([marca/LICENSE.md](marca/LICENSE.md)). As bibliotecas, a letra e as imagens de exemplo seguem as suas próprias regras ([TERCEIROS.md](TERCEIROS.md)).
+
+Não precisas de mencionar o projeto nem o autor. Se quiseres, agradeço: [Pedro Ganço](https://www.instagram.com/pedroganco.ai).
+
+Feedback e contribuições são bem-vindos, desde que isto continue simples: vê [CONTRIBUTING.md](CONTRIBUTING.md) e o [código de conduta](CODE_OF_CONDUCT.md).
+
 ## Licença
 
 O código está sob a licença [MIT](LICENSE). O nome, o logótipo e a mascote ficam de fora: vê [marca/LICENSE.md](marca/LICENSE.md). As bibliotecas, a letra e os dados de terceiros mantêm as suas licenças: vê [TERCEIROS.md](TERCEIROS.md).

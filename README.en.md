@@ -57,6 +57,14 @@ NEXT_PUBLIC_ENDERECO=example.com npm run build
 
 Also replace the texts in `legal/`, the links in `src/lib/legais.ts`, the company details in the footer (`src/motor/marcacao.ts`) and the address in `src/app/layout.tsx`: the current ones belong to whoever runs tempooo.pt. There is a `Dockerfile` that listens on port 3000.
 
+## Make it yours
+
+Fork it and take it wherever you like: change it, cut it, add to it, sell it. I only ask that you give your version its own name, logo and mascot, because Tempooo and Pingo stay here ([marca/LICENSE.md](marca/LICENSE.md)). The libraries, the typeface and the example images follow their own rules ([TERCEIROS.md](TERCEIROS.md)).
+
+You don't have to credit me on your page. The licence only asks that the copyright notice and the MIT text go with copies of the code. A mention is welcome: [Pedro Ganço](https://www.instagram.com/pedroganco.ai).
+
+Feedback and contributions are welcome, as long as this stays simple: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## Licence
 
 The code is under the [MIT licence](LICENSE). The name, logo and mascot are not: see [marca/LICENSE.md](marca/LICENSE.md) (in Portuguese; in short, use them to run the project locally or to contribute, and replace them if you publish your own version). Third-party libraries, the typeface and other third-party material keep their own licences: see [TERCEIROS.md](TERCEIROS.md).
