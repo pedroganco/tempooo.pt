@@ -214,6 +214,11 @@ async function abrirMesmo(f: Blob, icones: object): Promise<Aberta> {
   if (Object.values(soltas).flat().length > MAX_SOLTAS) throw new Estragado("fotografias soltas a mais");
   const usadas = new Set([...marcos.map((m) => m.foto), ...Object.values(soltas).flat()]);
   const escolhida = Object.fromEntries(anos(v.escolhida).filter((p): p is [string, string] => p[1] === "" || (typeof p[1] === "string" && usadas.has(p[1]))));
+  // recortes só do ano: têm de sair da mesma original que uma fotografia em uso
+  const origs = new Set(fotos.filter((x) => usadas.has(x.url)).map((x) => x.orig));
+  const origDe = new Map(fotos.map((x) => [x.url, x.orig]));
+  const doAno = Object.entries(objeto(v.doAno ?? {})).filter((p): p is [string, string] => typeof p[1] === "string" && origs.has(p[0]) && origDe.get(p[1]) === p[0]);
+  for (const [, url] of doAno) usadas.add(url);
   const ficam = fotos.filter((x) => usadas.has(x.url));
   const precisas = new Set(ficam.flatMap((x) => [x.url, x.orig]));
   for (const nome of imagens.keys()) if (!precisas.has(nome)) imagens.delete(nome);
@@ -231,6 +236,7 @@ async function abrirMesmo(f: Blob, icones: object): Promise<Aberta> {
       marcos,
       soltas,
       escolhida,
+      ...(doAno.length ? { doAno: Object.fromEntries(doAno) } : {}),
       fotos: ficam,
       copia: { feita, marca: "" },
     },

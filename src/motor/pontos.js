@@ -15,11 +15,13 @@ import * as Copia from '@/lib/copia';
   let idade = 82, vista = 'semanas', V = {}, W = 0, sel = 6, foco = -1, anim = null;
   let cats = ['Família', 'Relações', 'Viagens', 'Profissional', 'Educação', 'Conquistas'].map((nome, i) => ({ id: 'c' + i, nome, icone: ['pessoas', 'coracao', 'aviao', 'mala', 'capelo', 'taca'][i] })), filtro = '', seguinte = 6;
   const escolhida = {}, soltas = {}; // por ano: a fotografia escolhida ('' = nenhuma) e as juntas sem marco
+  const doAno = {}; // original -> o recorte só do ano. O marco mostra o momento, o ano mostra a cara. Os que deixam de ter fotografia ficam por gravar, e "Anular" volta a encontrá-los
   let marcos = [{ d: NASC, nome: 'Nasci', foto: null, cat: 'c0', nasc: true }];
   if (EXEMPLO) { const x = window.EXEMPLO; x.categorias.forEach(c => cats.push({ id: 'c' + seguinte++, ...c })); marcos = x.marcos.map(([d, nome, c, f, nota], k) => ({ d: utc(d), nome, nota, foto: f ? `/exemplo/${f}.jpg` : null, cat: cats.find(q => q.nome === c).id, nasc: !k })); sel = marcos.findIndex(m => m.nome === x.escolhido); document.documentElement.dataset.exemplo = ''; } else sel = 0;
   const visivel = m => !filtro || m.cat === filtro, visiveis = () => marcos.filter(visivel);
   const fotosDe = a => [...new Set([...marcos.filter(m => m.foto && ano(m.d) === a).map(m => m.foto), ...(soltas[a] || [])])];
   const fotoAno = a => { const f = fotosDe(a), e = escolhida[a]; return e === '' ? null : f.includes(e) ? e : f[0] || null; };
+  const naAno = f => f && (doAno[Foto.fonte(f).orig] || f); // o que se vê no ano; escolhida e soltas guardam sempre a fotografia do marco
   const num = n => String(Math.floor(n)).replace(/\B(?=(\d{3})+$)/g, ' ');
   const fmt = (ms, o) => new Intl.DateTimeFormat('pt-PT', { ...o, timeZone: 'UTC' }).format(ms);
   const longa = ms => fmt(ms, { day: 'numeric', month: 'long', year: 'numeric' });
@@ -30,14 +32,14 @@ import * as Copia from '@/lib/copia';
   // Cada mudança chama guardar(). Só começa a valer depois de haver data de nascimento, e nunca na vida de exemplo.
   let ativo = false, avisado = false, falhou = false, copia = null;
   function estado() {
-    const usadas = new Set([...marcos.map(m => m.foto), ...Object.values(soltas).flat()].filter(Boolean));
+    const usadas = new Set([...marcos.map(m => m.foto), ...Object.values(soltas).flat()].filter(Boolean)), origs = new Set([...usadas].map(u => Foto.fonte(u).orig)), seus = Object.entries(doAno).filter(([o]) => origs.has(o));
     return { nasc: NASC, idade, vista, cats: cats.map(c => ({ ...c })), seguinte, avisado, copia, marcos: marcos.map(m => ({ ...m })), soltas: Object.fromEntries(Object.entries(soltas).filter(([, l]) => l.length).map(([a, l]) => [a, [...l]])),
-      escolhida: Object.fromEntries(Object.entries(escolhida).filter(([, f]) => f === '' || usadas.has(f))), fotos: [...usadas].map(url => { const { orig, k } = Foto.fonte(url); return { url, orig, k: { ...k } }; }) };
+      escolhida: Object.fromEntries(Object.entries(escolhida).filter(([, f]) => f === '' || usadas.has(f))), ...(seus.length ? { doAno: Object.fromEntries(seus) } : {}), fotos: [...new Set([...usadas, ...seus.map(([, u]) => u)])].map(url => { const { orig, k } = Foto.fonte(url); return { url, orig, k: { ...k } }; }) };
   }
   const guardar = () => { if (ativo) estadoDaCopia(); if (ativo) Armazem.guardar(estado, ok => { if (ok) falhou = false; else if (!falhou) { falhou = true; aviso('Não consegui guardar neste aparelho. Se fechares a página, perdes o que mudaste.'); } }); };
   function repor(e) {
     NASC = e.nasc; ANO0 = ano(NASC); idade = Math.max(e.idade, anosEm(HOJE) + 1); vista = e.vista; cats = e.cats; seguinte = e.seguinte; avisado = e.avisado; copia = e.copia || null; marcos = e.marcos; sel = marcos.length - 1;
-    Object.assign(soltas, e.soltas); Object.assign(escolhida, e.escolhida); e.fotos.forEach(f => Foto.repor(f.url, { orig: f.orig, k: f.k })); ate.value = idade; ativo = true;
+    Object.assign(soltas, e.soltas); Object.assign(escolhida, e.escolhida); Object.assign(doAno, e.doAno); e.fotos.forEach(f => Foto.repor(f.url, { orig: f.orig, k: f.k })); ate.value = idade; ativo = true;
   }
 
   // ---------- as três divisões do ano ----------
@@ -150,7 +152,7 @@ import * as Copia from '@/lib/copia';
     const lc = $('#l-cat'), ct = ms.length === 1 && cats.find(c => c.id === ms[0].cat); lc.hidden = !ct; if (ct) lc.replaceChildren(...(ct.icone ? [Ponto.figura(ct.icone)] : []), ct.nome);
     const id = anosEm(dia), un = { meses: 'mês', semanas: 'semana', dias: 'dia' }[vista];
     $('#l-sub').textContent = `${ms.length ? longa(dia) + ', ' : ''}${id} ${id === 1 ? 'ano' : 'anos'}, ${un} ${num(numero[vista](dia))}`;
-    vazio.setAttribute('hidden', ''); let f = ms.find(m => m.foto)?.foto; for (let a = ano(Math.min(dia, HOJE)); !f && a >= ANO0; a--) f = fotoAno(a);
+    vazio.setAttribute('hidden', ''); let f = ms.find(m => m.foto)?.foto; for (let a = ano(Math.min(dia, HOJE)); !f && a >= ANO0; a--) f = naAno(fotoAno(a)); // sem fotografia de um marco, representa o ano
     const im = $('#l-foto'); im.hidden = !f; if (f && im.getAttribute('src') !== f) im.src = f;
   }
   // Cada marco tem a sua nota: grave na infância, aguda perto de hoje. Se calhar na do anterior, desce dois degraus.
@@ -279,7 +281,7 @@ import * as Copia from '@/lib/copia';
   function faixa() {
     const ol = $('#faixa'); ol.textContent = ''; let n = 0; const fim = ano(HOJE);
     for (let a = ANO0; a <= fim; a++) { const f = fotoAno(a), li = document.createElement('li'), b = document.createElement('button'), o = document.createElement('span'), t = document.createElement('span'); if (f) n++;
-      b.type = 'button'; b.setAttribute('aria-label', `${a}, ${f ? 'com fotografia' : 'sem fotografia'}`); o.className = 'o'; if (f) { const i = new Image(); i.src = f; i.alt = ''; o.append(i); } t.textContent = a;
+      b.type = 'button'; b.setAttribute('aria-label', `${a}, ${f ? 'com fotografia' : 'sem fotografia'}`); o.className = 'o'; if (f) { const i = new Image(); i.src = naAno(f); i.alt = ''; o.append(i); } t.textContent = a;
       b.append(o, t); b.onclick = () => abrirAno(a); li.append(b); ol.append(li); }
     $('#f-conta').textContent = !n ? 'Escolhe uma por ano. O vídeo passa de uma para a seguinte e salta os anos vazios.' : `${n} de ${fim - ANO0 + 1} anos ${n === 1 ? 'tem' : 'têm'} fotografia. O vídeo passa de uma para a seguinte e salta os anos vazios.`; window.MORFOSE?.atualizar(); $('#f-priv').hidden = $('#a-priv').hidden = marcos.some(m => m.foto) || Object.values(soltas).some(l => l.length); guardar();
   }
@@ -287,19 +289,21 @@ import * as Copia from '@/lib/copia';
   const nomeFoto = f => { const m = marcos.find(m => m.foto === f); return m ? m.nome : 'Sem marco'; };
   function grelhaAno() {
     const g = $('#a-fotos'), fs = fotosDe(aberto), atual = fotoAno(aberto); g.textContent = '';
-    const op = (onde, f, nome, fn) => { const b = document.createElement('button'), o = document.createElement('span'), t = document.createElement('span'); b.type = 'button'; o.className = f ? 'o' : 'o mais'; t.className = 'nome'; t.textContent = nome; if (f) { const i = new Image(); i.src = f; i.alt = ''; o.append(i); b.setAttribute('aria-pressed', f === atual); } else o.append(Ponto.icone('mais')); b.append(o, t); b.onclick = fn; onde.append(b); };
+    const op = (onde, f, nome, fn) => { const b = document.createElement('button'), o = document.createElement('span'), t = document.createElement('span'); b.type = 'button'; o.className = f ? 'o' : 'o mais'; t.className = 'nome'; t.textContent = nome; if (f) { const i = new Image(); i.src = naAno(f); i.alt = ''; o.append(i); b.setAttribute('aria-pressed', f === atual); } else o.append(Ponto.icone('mais')); b.append(o, t); b.onclick = fn; onde.append(b); };
     const escolher = f => { escolhida[aberto] = f; grelhaAno(); faixa(); ler(); };
     fs.forEach(f => op(g, f, nomeFoto(f), () => escolher(f))); op(g, null, 'Nova', () => $('#a-foto').click());
-    $('#a-dica').textContent = atual ? 'A marcada representa este ano no vídeo.' : fs.length ? 'Escolhe a que representa este ano no vídeo.' : 'Ainda sem fotografias neste ano.'; $('#a-acoes').hidden = !atual;
+    $('#a-dica').textContent = atual ? 'A marcada representa este ano no vídeo.' : fs.length ? 'Escolhe a que representa este ano no vídeo.' : 'Ainda sem fotografias neste ano.'; $('#a-acoes').hidden = !atual; $('#a-apagar').hidden = marcos.some(m => m.foto === atual); // a de um marco tira-se no marco
   }
   const trocar = (a, b) => { marcos.forEach(m => { if (m.foto === a) m.foto = b; }); for (const k in soltas) soltas[k] = soltas[k].map(f => f === a ? b : f); for (const k in escolhida) if (escolhida[k] === a) escolhida[k] = b; };
-  async function fotoDoAno(f) { const u = await Foto.receber(f); if (!u) return; (soltas[aberto] ||= []).push(u); escolhida[aberto] = u; grelhaAno(); faixa(); ler(); }
+  const dizer = deMarco => [`Ajustar para ${aberto}`, 'Aproxima a tua cara.' + (deMarco ? ' O marco fica como está.' : '')];
+  async function fotoDoAno(f) { const u = await Foto.receber(f, dizer()); if (!u) return; (soltas[aberto] ||= []).push(u); escolhida[aberto] = u; grelhaAno(); faixa(); ler(); }
   $('#a-foto').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) fotoDoAno(f); }; ficheiros(da, fotoDoAno);
-  $('#a-ajustar').onclick = async () => { const a = fotoAno(aberto), u = await Foto.ajustar(a); if (u) { trocar(a, u); grelhaAno(); tudo(); } };
+  $('#a-ajustar').onclick = async () => { const a = fotoAno(aberto), o = Foto.fonte(a).orig, deMarco = marcos.some(m => m.foto === a), u = await Foto.ajustar(naAno(a), dizer(deMarco)); if (!u) return;
+    if (deMarco) doAno[o] = u; else { delete doAno[o]; trocar(a, u); } grelhaAno(); tudo(); };
   $('#a-nenhuma').onclick = () => { escolhida[aberto] = ''; grelhaAno(); faixa(); ler(); };
-  $('#a-apagar').onclick = () => { const a = aberto, f = fotoAno(a), donos = marcos.filter(m => m.foto === f), s = Object.fromEntries(Object.entries(soltas).map(([k, v]) => [k, [...v]])), e = { ...escolhida };
-    donos.forEach(m => { m.foto = null; }); for (const k in soltas) soltas[k] = soltas[k].filter(x => x !== f); delete escolhida[a]; grelhaAno(); tudo(); ($('#a-fotos button')).focus();
-    aviso('Fotografia apagada.', () => { donos.forEach(m => { m.foto = f; }); for (const k in soltas) delete soltas[k]; Object.assign(soltas, s); for (const k in escolhida) delete escolhida[k]; Object.assign(escolhida, e); if (da.open) grelhaAno(); tudo(); }); };
+  $('#a-apagar').onclick = () => { const a = aberto, f = fotoAno(a), s = Object.fromEntries(Object.entries(soltas).map(([k, v]) => [k, [...v]])), e = { ...escolhida };
+    for (const k in soltas) soltas[k] = soltas[k].filter(x => x !== f); delete escolhida[a]; grelhaAno(); tudo(); ($('#a-fotos button')).focus();
+    aviso('Fotografia apagada.', () => { for (const k in soltas) delete soltas[k]; Object.assign(soltas, s); for (const k in escolhida) delete escolhida[k]; Object.assign(escolhida, e); if (da.open) grelhaAno(); tudo(); }); };
   $('#a-fechar').onclick = () => da.close();
 
   // ---------- foco ----------
@@ -353,7 +357,7 @@ import * as Copia from '@/lib/copia';
 
   // ---------- o que as imagens de partilha precisam ----------
   window.VIDA = { get nasc() { return NASC; }, get ano0() { return ANO0; }, hoje: HOJE, get idade() { return idade; }, get marcos() { return marcos; }, notas, get cats() { return cats; }, anosEm, longa, num, colunaDe, inicio, ano, fim: FIM, iso,
-    fotos: () => { const l = []; for (let a = ANO0; a <= ano(HOJE); a++) { const f = fotoAno(a); if (f) l.push({ a, src: f }); } return l; }, COR };
+    fotos: () => { const l = []; for (let a = ANO0; a <= ano(HOJE); a++) { const f = fotoAno(a); if (f) l.push({ a, src: naAno(f), foto: f }); } return l; }, COR };
 
   // ---------- entrada ----------
   // O Pingo cai de cima, salta e fica em cima da pergunta, a ver o que se escreve. Com a resposta, passa a ser o primeiro dia.

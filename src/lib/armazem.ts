@@ -16,6 +16,7 @@ export type Estado = {
   marcos: Marco[];
   soltas: Record<string, string[]>;
   escolhida: Record<string, string>;
+  doAno?: Record<string, string>; // original -> recorte que só o ano usa; falta quando não há nenhum
   fotos: Fotografia[];
   copia?: { feita: string; marca: string } | null; // a última cópia em ficheiro: quando, e o resumo do que lá ia
 };
@@ -79,6 +80,14 @@ export function trocar(e: Estado, f: (x: string) => string | undefined): Estado 
         return y === undefined ? [] : [[a, y]];
       }),
     ),
+    ...(e.doAno && {
+      doAno: Object.fromEntries(
+        Object.entries(e.doAno).flatMap(([o, x]) => {
+          const [a, b] = [f(o), f(x)];
+          return a && b ? [[a, b]] : [];
+        }),
+      ),
+    }),
     fotos: e.fotos.flatMap((x) => {
       const url = f(x.url);
       return url ? [{ url, orig: f(x.orig) ?? url, k: x.k }] : [];
@@ -130,6 +139,7 @@ function resumo(e: Estado) {
     anos(e.soltas),
     anos(e.escolhida),
     e.fotos.map((f) => [f.url, f.orig, f.k.x, f.k.y, f.k.z]).sort((a, b) => (a[0] < b[0] ? -1 : 1)),
+    ...(e.doAno ? [anos(e.doAno)] : []), // só quando existe: o resumo das cópias já feitas não pode mudar
   ]);
   let a = 0xdeadbeef;
   let b = 0x41c6ce57; // cyrb53: chega para notar uma mudança, e funciona fora de HTTPS

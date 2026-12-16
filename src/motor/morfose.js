@@ -100,7 +100,7 @@
   function ver() { if (!P) return; const A = FORMATOS[f]; if (cv.width !== A.W / 2 || cv.height !== A.H / 2) { cv.width = A.W / 2; cv.height = A.H / 2; } const g = cv.getContext('2d'); g.setTransform(.5, 0, 0, .5, 0, 0); P.pintar(g, f, t); }
   function andar(s) { anda = s; cancelAnimationFrame(raf); $('#v-ver').textContent = s ? 'Parar' : 'Ver'; if (!s) return; let a; const p = x => { t = (t + (x - (a ?? x)) / 1000) % P.total; a = x; ver(); raf = requestAnimationFrame(p); }; raf = requestAnimationFrame(p); }
   const botoes = s => { $('#v-ok').disabled = $('#v-guardar').disabled = $('#v-leve').disabled = !s; $('#v-ver').hidden = !P; };
-  const dataDa = x => { const v = V(), m = v.marcos.find(m => m.foto === x.src && v.ano(m.d) === x.a); return m ? m.d : Math.max(v.nasc, Math.min(v.hoje, Date.UTC(x.a, 6, 1))); };
+  const dataDa = x => { const v = V(), m = v.marcos.find(m => m.foto === x.foto && v.ano(m.d) === x.a); return m ? m.d : Math.max(v.nasc, Math.min(v.hoje, Date.UTC(x.a, 6, 1))); };
   async function abrir() {
     const id = ++vez, l = V().fotos(); P = null; feito = {}; t = 0; $('#v-nota').textContent = ''; cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); botoes(false); formato(f); $('#v-ok').hidden = $('#v-versoes').hidden = !navigator.canShare; $('#v-leve').hidden = !!navigator.canShare; $('#v-guardar').className = navigator.canShare ? 'texto' : 'acao'; dl.showModal(); dizer('A preparar. Da primeira vez demora um pouco mais', true);
     try { await obterLeitor(); const F = [], sem = []; for (const x of l) { if (id !== vez) return; dizer(`A procurar a tua cara em ${x.a}`, true); await new Promise(o => setTimeout(o, 10)); const A = await preparar(x.src); if (!A.tem) sem.push(x.a); F.push({ d: dataDa(x), A }); }

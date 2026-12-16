@@ -1,5 +1,6 @@
 // Entrada de fotografias: lê (incluindo HEIC), endireita, tira os metadados, recorta com zoom e devolve um JPEG quadrado.
 // Nada sai do browser. Foto.receber(ficheiro) e Foto.ajustar(url) devolvem um URL novo, ou null se a pessoa cancelar.
+// Os dois aceitam [título, frase] para a janela dizer para que serve o recorte.
 window.Foto = (() => {
   const base = '/', origem = new Map(), LADO = 800, MAX = 2000; // origem: recorte -> { orig, k }
   let heif = null;
@@ -24,16 +25,16 @@ window.Foto = (() => {
   }
 
   // ---------- janela de recorte ----------
-  let dl, cv, zm, er, fim, im, k;
+  let dl, cv, zm, er, fim, im, k, inteira; // inteira: o URL da original, tal como foi pedido (im.src vem sempre absoluto)
   function montar() {
-    dl = document.createElement('dialog'); dl.className = 'recorte'; dl.setAttribute('aria-labelledby', 'r-t');
-    dl.innerHTML = `<div class="cabeca"><h2 id="r-t">Ajustar fotografia</h2><button type="button" class="redondo" data-icone="fechar" aria-label="Cancelar"></button></div>
+    dl = document.createElement('dialog'); dl.className = 'recorte'; dl.setAttribute('aria-labelledby', 'r-t'); dl.setAttribute('aria-describedby', 'r-sub');
+    dl.innerHTML = `<div class="cabeca"><h2 id="r-t"></h2><button type="button" class="redondo" data-icone="fechar" aria-label="Cancelar"></button></div><p id="r-sub"></p>
       <div class="recorte-area"><canvas width="640" height="640" tabindex="0" role="img" aria-label="Arrasta para mover. Setas movem, mais e menos aproximam."></canvas><p class="recorte-espera"><span class="espera"><i></i><i></i><i></i></span><span>A abrir a fotografia</span></p></div>
       <label class="zoom"><span class="so-leitor">Aproximar</span><i class="ponto" style="--d:7px"></i><input type="range" class="regua" min="1" max="5" step="0.01" value="1"><i class="ponto" style="--d:15px"></i></label><p class="erro" role="alert"></p>
       <div class="fim"><button type="button" class="acao">Usar fotografia</button></div>`;
     document.body.append(dl); Ponto.iniciar(dl); cv = dl.querySelector('canvas'); zm = dl.querySelector('input'); er = dl.querySelector('.erro');
     dl.querySelector('.redondo').onclick = () => dl.close(); dl.onclose = () => { fim?.(null); fim = null; };
-    dl.querySelector('.acao').onclick = async () => { if (!im) return; const u = await cortar(); origem.set(u, { orig: im.src, k: { ...k } }); const f = fim; fim = null; dl.close(); f(u); };
+    dl.querySelector('.acao').onclick = async () => { if (!im) return; const u = await cortar(); origem.set(u, { orig: inteira, k: { ...k } }); const f = fim; fim = null; dl.close(); f(u); };
     const dedos = new Map(); let d0 = 0;
     cv.onpointerdown = e => { try { cv.setPointerCapture(e.pointerId); } catch {} dedos.set(e.pointerId, [e.clientX, e.clientY]); d0 = 0; };
     cv.onpointermove = e => { const a = dedos.get(e.pointerId); if (!a || !im) return; const r = cv.getBoundingClientRect(); dedos.set(e.pointerId, [e.clientX, e.clientY]);
@@ -52,11 +53,11 @@ window.Foto = (() => {
   function pintar() { const g = cv.getContext('2d'), L = cv.width; g.clearRect(0, 0, L, L); if (!im) return; por(g, L); g.fillStyle = 'rgb(255 255 255/.72)'; g.beginPath(); g.rect(0, 0, L, L); g.arc(L / 2, L / 2, L / 2 - 2, 0, Math.PI * 2); g.fill('evenodd'); }
   function cortar() { const c = document.createElement('canvas'); c.width = c.height = LADO; por(c.getContext('2d'), LADO); return paraUrl(c); }
 
-  async function janela(preparar, ponto) {
-    if (!dl) montar(); im = null; k = { x: 0, y: 0, z: 1 }; zm.value = 1; er.textContent = ''; pintar(); dl.classList.add('a-abrir'); dl.querySelector('.acao').disabled = true; dl.showModal();
+  async function janela(preparar, ponto, [titulo, frase] = ['Ajustar fotografia', 'Enquadra o momento.']) {
+    if (!dl) montar(); dl.querySelector('#r-t').textContent = titulo; dl.querySelector('#r-sub').textContent = frase; im = null; k = { x: 0, y: 0, z: 1 }; zm.value = 1; er.textContent = ''; pintar(); dl.classList.add('a-abrir'); dl.querySelector('.acao').disabled = true; dl.showModal();
     const res = new Promise(ok => { fim = ok; }), meu = fim;
-    try { const i = await carregar(await preparar()); if (fim !== meu) return res; im = i; if (ponto) k = { ...ponto }; else if (i.naturalHeight > i.naturalWidth) k.y = (i.naturalHeight / i.naturalWidth - 1) * .15; zm.value = k.z; prender(); pintar(); dl.querySelector('.acao').disabled = false; cv.focus({ preventScroll: true }); }
+    try { const u = await preparar(), i = await carregar(u); if (fim !== meu) return res; im = i; inteira = u; if (ponto) k = { ...ponto }; else if (i.naturalHeight > i.naturalWidth) k.y = (i.naturalHeight / i.naturalWidth - 1) * .15; zm.value = k.z; prender(); pintar(); dl.querySelector('.acao').disabled = false; cv.focus({ preventScroll: true }); }
     catch (e) { if (fim === meu) er.textContent = e.message; } dl.classList.remove('a-abrir'); return res;
   }
-  return { repor: (u, o) => origem.set(u, o), receber: f => janela(() => abrir(f)), ajustar: u => { const o = origem.get(u); return janela(async () => o?.orig || u, o?.k); }, dataDe, abrir, fonte: u => origem.get(u) || { orig: u, k: { x: 0, y: 0, z: 1 } } };
+  return { repor: (u, o) => origem.set(u, o), receber: (f, dizer) => janela(() => abrir(f), null, dizer), ajustar: (u, dizer) => { const o = origem.get(u); return janela(async () => o?.orig || u, o?.k, dizer); }, dataDe, abrir, fonte: u => origem.get(u) || { orig: u, k: { x: 0, y: 0, z: 1 } } };
 })();
