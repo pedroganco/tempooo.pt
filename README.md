@@ -72,7 +72,7 @@ Troca também os textos de `legal/`, as ligações de `src/lib/legais.ts`, a ide
 
 Faz um fork e leva isto para onde quiseres: muda, corta, acrescenta, vende. Só te peço que dês à tua versão um nome, um logótipo e uma mascote teus, porque o Tempooo e o Pingo ficam por cá ([marca/LICENSE.md](marca/LICENSE.md)). As bibliotecas, a letra e as imagens de exemplo seguem as suas próprias regras ([TERCEIROS.md](TERCEIROS.md)).
 
-Não precisas de mencionar o projeto nem o autor. Se quiseres, agradeço: [Pedro Ganço](https://www.instagram.com/pedroganco.ai).
+Não precisas de me mencionar na tua página. A licença só pede que o aviso de copyright e o texto da MIT acompanhem as cópias do código. Uma menção é bem-vinda: [Pedro Ganço](https://www.instagram.com/pedroganco.ai).
 
 Feedback e contribuições são bem-vindos, desde que isto continue simples: vê [CONTRIBUTING.md](CONTRIBUTING.md) e o [código de conduta](CODE_OF_CONDUCT.md).
 
